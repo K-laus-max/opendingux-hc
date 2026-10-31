@@ -10,7 +10,7 @@ BR=${BR:-$TOP/buildroot}
 OUT=${OUT:-$TOP/output}
 export BR2_DL_DIR=${BR2_DL_DIR:-$TOP/dl}
 
-if [ ! -d "$BR" ]; then
+if [ ! -f "$BR/Makefile" ]; then
 	git init -q "$BR"
 	git -C "$BR" fetch -q --depth 1 "$OD_REPO" "$OD_COMMIT"
 	git -C "$BR" checkout -q FETCH_HEAD
