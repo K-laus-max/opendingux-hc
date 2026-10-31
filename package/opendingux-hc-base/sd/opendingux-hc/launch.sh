@@ -107,8 +107,13 @@ mount -t tmpfs -o mode=0755,size=16m tmpfs "$ROOT/var"
 mkdir -p "$RUN" "$ROOT/var/tmp" "$ROOT/var/log" "$ROOT/var/lib" "$ROOT/var/cache" "$ROOT/var/lock"
 chmod 1777 "$ROOT/var/tmp"
 # ftok() needs the very inode cubevol used, so bind it rather than copy it.
-: > "$ROOT/var/tmp/joy_key"
-mount --bind /tmp/joy_key "$ROOT/var/tmp/joy_key"
+# On the R36S V2.6 cubevol's /tmp/joy_key is a directory.
+if [ -d /tmp/joy_key ]; then
+	mkdir -p "$ROOT/var/tmp/joy_key"
+else
+	: > "$ROOT/var/tmp/joy_key"
+fi
+mount --bind /tmp/joy_key "$ROOT/var/tmp/joy_key" || log "joy_key bind failed: input will not work"
 mount -t tmpfs -o mode=0755,size=64k tmpfs "$ROOT/media"
 mkdir -p "$ROOT/media/data" "$ROOT/media/sdcard"
 mount -t tmpfs -o mode=1777,size=64k tmpfs "$ROOT/mnt"
