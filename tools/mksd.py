@@ -59,7 +59,7 @@ def build_device(name, args):
     shutil.copy2(os.path.join(sdsrc, "cubegm", "icube"), cub)
     run("dd", "if=/dev/zero", "of=" + os.path.join(cub, "pagefile.sys"), "bs=1M", "count=128",
         stderr=subprocess.DEVNULL)
-    run("mkswap", os.path.join(cub, "pagefile.sys"), stdout=subprocess.DEVNULL)
+    run("mkswap", os.path.join(cub, "pagefile.sys"), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
     # rootfs/etc is bound over /etc by the initramfs: its own /etc plus the
     # rcK shutdown hook and a respawned cubevol.  S99app must not run again.
