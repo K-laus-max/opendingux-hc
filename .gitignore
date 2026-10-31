@@ -2,6 +2,4 @@ buildroot/
 output/
 dl/
 __pycache__/
-base.tar.zst
-cores-*.tar
 tools/cores.fragment

@@ -39,7 +39,7 @@ If it does not boot or something is wrong, please open an issue with:
 
 ## Install
 
-Format a card as FAT32 (MBR, one partition), copy the contents of `<device>.zip`
+Download `<device>.zip` from the Releases page, format a card as FAT32 (MBR, one partition), copy its contents
 to it, put games in `/roms` and OpenDingux `.opk` files in `/apps`.
 
 Quit the running app: FN+START, or hold SELECT+START for 2 s.
