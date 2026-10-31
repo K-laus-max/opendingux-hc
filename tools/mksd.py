@@ -6,7 +6,7 @@ Usage:
           --vendor <vendor dir> --out <dir> [device ...]
 
 For each device it writes <out>/<device>/sdcard/ (copy these files onto a
-FAT32 card), <device>.zip and <device>.img (MBR + FAT32 at 4 MiB).
+FAT32 card) and <device>.zip.
 
 The vendor bootloader in SPI flash loads cubegm/{vmlinux.uImage, dtb.bin,
 avp.uImage, xgame-logo.bmp} (or the advapi32.dll / Bubbles.scr /
@@ -100,27 +100,7 @@ def build_device(name, args):
         os.remove(zip_path)
     run("zip", "-q", "-r", "-0" if args.fast else "-6", zip_path, ".", cwd=sd)
 
-    if args.no_img:
-        print("%-18s %s" % (name, note))
-        return
-    img = os.path.join(args.out, name + ".img")
-    # Apparent size: data.ext4 is sparse here but fully allocated on FAT.
-    used = int(subprocess.run(["du", "-sm", "--apparent-size", sd], capture_output=True,
-                              text=True).stdout.split()[0])
-    part_mb = max(int(used * 1.05) + args.free_mb, 512)
-    total_mb = part_mb + 4
-    if os.path.exists(img):
-        os.remove(img)
-    run("truncate", "-s", "%dM" % total_mb, img)
-    run("sfdisk", "-q", img, input=b"label: dos\nstart=8192, type=c, bootable\n")
-    fat = img + ".fat"
-    run("truncate", "-s", "%dM" % part_mb, fat)
-    run("mkfs.vfat", "-F", "32", "-n", "OD-HC", fat, stdout=subprocess.DEVNULL)
-    entries = [os.path.join(sd, e) for e in sorted(os.listdir(sd))]
-    run("mcopy", "-s", "-i", fat, *entries, "::/")
-    run("dd", "if=" + fat, "of=" + img, "bs=1M", "seek=4", "conv=notrunc", stderr=subprocess.DEVNULL)
-    os.remove(fat)
-    print("%-18s %s  (%d MB image)" % (name, note, total_mb))
+    print("%-18s %s" % (name, note))
 
 
 def main():
@@ -130,9 +110,7 @@ def main():
     ap.add_argument("--vendor", required=True, help="output of extract_vendor.py")
     ap.add_argument("--out", required=True)
     ap.add_argument("--data-mb", type=int, default=512)
-    ap.add_argument("--free-mb", type=int, default=512)
     ap.add_argument("--fast", action="store_true", help="store zip uncompressed")
-    ap.add_argument("--no-img", action="store_true", help="only write sdcard/ and .zip")
     ap.add_argument("devices", nargs="*")
     args = ap.parse_args()
     args.out = os.path.abspath(args.out)
