@@ -47,8 +47,16 @@ static void card(uint16_t *px, int w, int h, uint32_t keys, int screen)
                 px[y * w + w / 2 - w / 10 + i * w / 15 + x] = 0xffff;
 }
 
+static long ms_now(void)
+{
+    struct timespec ts;
+    clock_gettime(CLOCK_MONOTONIC, &ts);
+    return ts.tv_sec * 1000L + ts.tv_nsec / 1000000L;
+}
+
 static void tone(FILE *log)
 {
+    long t0;
     snd_pcm_t *pcm;
     static int16_t buf[44100 * 2];
     snd_pcm_sframes_t n;
@@ -73,11 +81,15 @@ static void tone(FILE *log)
     }
     fprintf(log, "audio: writei\n");
     fflush(log);
+    t0 = ms_now();
     n = snd_pcm_writei(pcm, buf, 44100);
     fprintf(log, "audio: wrote %ld frames%s%s\n", (long)n, n < 0 ? ": " : "",
             n < 0 ? snd_strerror((int)n) : "");
     fflush(log);
+    fprintf(log, "audio: writei took %ld ms\n", ms_now() - t0);
     snd_pcm_drain(pcm);
+    /* A 1 s tone played in real time ends ~1000 ms after the first write. */
+    fprintf(log, "audio: played %ld ms\n", ms_now() - t0);
     snd_pcm_close(pcm);
     fprintf(log, "audio: done\n");
 }

@@ -30,6 +30,10 @@
 #define AUDDEC_INIT        0x82780301ul
 #define AUDDEC_START       0x20000304ul
 #define AUDDEC_CHECK_EOS   _IOR(3, 8, int)
+/* Decoder input fill level in percent; driver.so drops frames above 90. */
+#define AUDDEC_GET_BUFFERING _IOR(21, 2, int)
+#define BUFFERING_MAX      90
+#define RECORD_FRAMES      1024  /* ~23 ms per record */
 #define AUDDEC_CONFIG_SIZE 0x278
 #define CODEC_PCM_S16LE    0x10000u
 
@@ -136,24 +140,44 @@ static int write_record(int fd, const void *p, size_t n)
     }
 }
 
+/*
+ * The decoder only holds a short queue and silently drops what does not fit,
+ * so wait while it is fuller than driver.so allows before every record.
+ * This also paces the stream in real time for the application.
+ */
+static void wait_for_room(int fd)
+{
+    int pct, i;
+    for (i = 0; i < 500; i++) {  /* give up after ~1 s */
+        if (ioctl(fd, AUDDEC_GET_BUFFERING, &pct) < 0 || pct <= BUFFERING_MAX)
+            return;
+        usleep(2000);
+    }
+}
+
 static snd_pcm_sframes_t hc_transfer(snd_pcm_ioplug_t *io, const snd_pcm_channel_area_t *areas,
                                      snd_pcm_uframes_t offset, snd_pcm_uframes_t size)
 {
     snd_pcm_hcauddec_t *hc = io->private_data;
-    size_t bytes = size * 4;
-    struct av_packet_header hdr;
-    const uint8_t *src;
+    const uint8_t *src = (const uint8_t *)areas->addr + (areas->first + areas->step * offset) / 8;
+    snd_pcm_uframes_t done = 0;
     int err;
 
     if (hc->fd < 0 && (err = hc_open_device(hc)) < 0)
         return err;
-    memset(&hdr, 0, sizeof(hdr));
-    hdr.pts = -1;
-    hdr.size_and_flag = (uint32_t)bytes & 0x3fffffffu; /* ES data packet */
-    src = (const uint8_t *)areas->addr + (areas->first + areas->step * offset) / 8;
-    if ((err = write_record(hc->fd, &hdr, sizeof(hdr))) < 0 ||
-        (err = write_record(hc->fd, src, bytes)) < 0)
-        return err;
+    while (done < size) {
+        snd_pcm_uframes_t n = size - done > RECORD_FRAMES ? RECORD_FRAMES : size - done;
+        struct av_packet_header hdr;
+
+        memset(&hdr, 0, sizeof(hdr));
+        hdr.pts = -1;
+        hdr.size_and_flag = (uint32_t)(n * 4) & 0x3fffffffu; /* ES data packet */
+        wait_for_room(hc->fd);
+        if ((err = write_record(hc->fd, &hdr, sizeof(hdr))) < 0 ||
+            (err = write_record(hc->fd, src + done * 4, n * 4)) < 0)
+            return done ? (snd_pcm_sframes_t)done : err;
+        done += n;
+    }
     return (snd_pcm_sframes_t)size;
 }
 
