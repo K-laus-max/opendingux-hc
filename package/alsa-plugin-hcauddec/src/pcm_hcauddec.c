@@ -46,8 +46,6 @@ typedef struct {
     int fd;
     int poll_pipe[2];           /* always-writable fd for ALSA's poll loop */
     unsigned rate;
-    uint8_t *packet;            /* header + PCM scratch */
-    size_t packet_cap;
 } snd_pcm_hcauddec_t;
 
 static void put_u32(uint8_t *d, uint32_t v)
@@ -92,27 +90,24 @@ static void hc_close_device(snd_pcm_hcauddec_t *hc)
     hc->fd = -1;
 }
 
-static int write_all(int fd, const uint8_t *p, size_t n)
+/*
+ * The decoder takes one record per write(): the 16-byte header and the PCM
+ * payload are written separately, and a short write is retried with the
+ * whole record after 20 ms, exactly like pcm_decode() in driver.so.
+ */
+static int write_record(int fd, const void *p, size_t n)
 {
-    unsigned stalls = 0;
-    while (n) {
+    unsigned tries = 0;
+    for (;;) {
         ssize_t w = write(fd, p, n);
-        if (w > 0) {
-            p += w;
-            n -= (size_t)w;
-            stalls = 0;
-            continue;
-        }
-        if (w < 0 && errno == EINTR)
-            continue;
-        if (w < 0 && errno != EAGAIN && errno != ENOMEM && errno != ENOSPC)
+        if (w == (ssize_t)n)
+            return 0;
+        if (w < 0 && errno != EINTR && errno != EAGAIN && errno != ENOMEM && errno != ENOSPC)
             return -errno;
-        /* Decoder queue full: wait a little, as the stock player does. */
-        if (++stalls > 500)
+        if (++tries > 250)  /* ~5 s without progress */
             return -EIO;
-        usleep(2000);
+        usleep(20000);
     }
-    return 0;
 }
 
 static snd_pcm_sframes_t hc_transfer(snd_pcm_ioplug_t *io, const snd_pcm_channel_area_t *areas,
@@ -126,23 +121,12 @@ static snd_pcm_sframes_t hc_transfer(snd_pcm_ioplug_t *io, const snd_pcm_channel
 
     if (hc->fd < 0 && (err = hc_open_device(hc)) < 0)
         return err;
-    if (hc->packet_cap < bytes + sizeof(hdr)) {
-        uint8_t *p = realloc(hc->packet, bytes + sizeof(hdr));
-        if (!p)
-            return -ENOMEM;
-        hc->packet = p;
-        hc->packet_cap = bytes + sizeof(hdr);
-    }
+    memset(&hdr, 0, sizeof(hdr));
     hdr.pts = -1;
-    hdr.dur = 0;
     hdr.size_and_flag = (uint32_t)bytes & 0x3fffffffu; /* ES data packet */
-    hdr.video_rotate_mode = 0;
-    hdr.video_mirror_mode = 0;
-    memcpy(hc->packet, &hdr, sizeof(hdr));
     src = (const uint8_t *)areas->addr + (areas->first + areas->step * offset) / 8;
-    memcpy(hc->packet + sizeof(hdr), src, bytes);
-    err = write_all(hc->fd, hc->packet, bytes + sizeof(hdr));
-    if (err < 0)
+    if ((err = write_record(hc->fd, &hdr, sizeof(hdr))) < 0 ||
+        (err = write_record(hc->fd, src, bytes)) < 0)
         return err;
     return (snd_pcm_sframes_t)size;
 }
@@ -187,7 +171,6 @@ static int hc_close(snd_pcm_ioplug_t *io)
         close(hc->poll_pipe[0]);
         close(hc->poll_pipe[1]);
     }
-    free(hc->packet);
     free(hc->device);
     free(hc);
     return 0;
