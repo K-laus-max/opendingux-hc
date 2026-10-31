@@ -6,15 +6,19 @@ stages: [build, release]
 build:
   stage: build
   image: debian:12
-  timeout: 12h
+  # The first build on a small runner takes many hours; the script stops a bit
+  # earlier than the job so the ccache is still saved for the next run.
+  timeout: 24h
   variables:
+    RUNNER_SCRIPT_TIMEOUT: 23h30m
     FORCE_UNSAFE_CONFIGURE: "1"
     DEBIAN_FRONTEND: noninteractive
   cache:
-    key: dl
-    paths: [dl/]
+    key: build
+    when: always
+    paths: [dl/, buildroot/output/ccache/]
   before_script:
-    - echo "$(nproc) CPUs"; free -m; df -h .
+    - echo "$(nproc) CPUs, $(awk '/MemTotal/ {print $2}' /proc/meminfo) kB RAM"; df -h .
     - apt-get update -qq
     - >-
       apt-get install -y -qq --no-install-recommends
