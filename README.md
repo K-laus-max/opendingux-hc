@@ -1,9 +1,18 @@
 # OpenDingux-HC
 
+> [!WARNING]
+> **Disclaimer.** This software is provided "as is", without warranty of any kind.
+> It has not been tested on real hardware yet. Use it at your own risk: the authors
+> are not responsible for any damage to your device, loss of data or other problems.
+> It only writes to the SD card and never touches the bootloader in the internal
+> flash, but keep a backup of your original SD card.
+> This is an unofficial project, not affiliated with or endorsed by the OpenDingux
+> project, HiChip/HCSEMI or any device manufacturer. Vendor files under `vendor/`
+> belong to their respective owners. Only use games you have the right to use.
+
 OpenDingux userland for HiChip HC16xx (HCSEMI E3100/C3100, MIPS 74Kc) handhelds
 such as the R36S V2.6(0712) clone, running on the stock kernel from the SD card.
 Ships GMenu2X and RetroArch with libretro cores built for plain MIPS32r2.
-Unofficial port, not affiliated with the OpenDingux project.
 
 This project is developed with [Claude](https://claude.ai) (Anthropic) via Claude Code:
 the research, code and documentation are written by Claude under the maintainer's direction.
