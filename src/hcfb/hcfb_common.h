@@ -39,6 +39,23 @@
 #include <unistd.h>
 #include <linux/fb.h>
 
+/*
+ * HiChip display ioctls (hcuapi/fb.h, hcuapi/dis.h of the HCRTOS SDK).  The
+ * hcfb driver scales its layer to the screen by h_mul/h_div, v_mul/v_div;
+ * the device tree default (720x1280 -> 1920x1080) is wrong for any mode we
+ * set, so the scale must be programmed after every mode change, exactly as
+ * the vendor driver.so does.
+ */
+struct hcfb_layer_scale { uint16_t h_div, v_div, h_mul, v_mul; };
+struct hcfb_lefttop_pos { uint16_t left, top; };
+struct hcfb_dis_screen_info { int distype; uint16_t x, y, w, h; };
+#define HCFB_IOCBASE 13
+#define HCFB_DIS_IOCBASE 14
+#define HCFBIOSET_SCALE _IOW(HCFB_IOCBASE, 0, struct hcfb_layer_scale)
+#define HCFBIOSET_SET_LEFTTOP_POS _IOW(HCFB_IOCBASE, 5, struct hcfb_lefttop_pos)
+#define HCFB_DIS_GET_SCREEN_INFO _IOWR(HCFB_DIS_IOCBASE, 12, struct hcfb_dis_screen_info)
+#define HCFB_DIS_TYPE_HD 1
+
 #if defined(__GNUC__)
 #define HCFB_FN static __attribute__((unused))
 #else
@@ -80,6 +97,7 @@ typedef struct hcfb {
     int hw_active;        /* fb currently in a source-sized mode */
     int hw_failed_w, hw_failed_h;
     int panel_w, panel_h; /* physical scan size of the fb mode we use */
+    int screen_w, screen_h; /* display engine screen (DIS_GET_SCREEN_INFO) */
     int log_w, log_h;     /* logical (landscape) size seen by applications */
     int sw_bpp;
     int pages, page;
@@ -199,6 +217,39 @@ pages:
     return 0;
 }
 
+/* Screen size the display engine scales layers to; falls back to the panel. */
+HCFB_FN void hcfb__probe_screen(hcfb_t *fb)
+{
+    struct hcfb_dis_screen_info si;
+    int fd = open("/dev/dis", O_RDWR | O_CLOEXEC);
+    fb->screen_w = fb->panel_w;
+    fb->screen_h = fb->panel_h;
+    if (fd < 0)
+        return;
+    memset(&si, 0, sizeof(si));
+    si.distype = HCFB_DIS_TYPE_HD;
+    if (ioctl(fd, HCFB_DIS_GET_SCREEN_INFO, &si) == 0 && si.w >= 64 && si.h >= 64) {
+        fb->screen_w = si.w;
+        fb->screen_h = si.h;
+    }
+    close(fd);
+}
+
+/* Show the current fb mode as a w x h rectangle at (x, y) on the screen. */
+HCFB_FN void hcfb__set_scale(hcfb_t *fb, int x, int y, int w, int h)
+{
+    struct hcfb_layer_scale sc;
+    struct hcfb_lefttop_pos pos;
+    sc.h_div = (uint16_t)fb->var.xres;
+    sc.v_div = (uint16_t)fb->var.yres;
+    sc.h_mul = (uint16_t)w;
+    sc.v_mul = (uint16_t)h;
+    (void)ioctl(fb->fd, HCFBIOSET_SCALE, &sc);
+    pos.left = (uint16_t)x;
+    pos.top = (uint16_t)y;
+    (void)ioctl(fb->fd, HCFBIOSET_SET_LEFTTOP_POS, &pos);
+}
+
 /* Program a mode; returns 0 when the driver accepted exactly what we asked. */
 HCFB_FN int hcfb__set_mode(hcfb_t *fb, int w, int h, int bpp)
 {
@@ -236,6 +287,7 @@ HCFB_FN int hcfb__native_mode(hcfb_t *fb)
         fb->panel_h = (int)fb->var.yres;
     }
     fb->hw_active = 0;
+    hcfb__set_scale(fb, 0, 0, fb->screen_w, fb->screen_h);
     if (fb->rotate == 90 || fb->rotate == 270) {
         fb->log_w = fb->panel_h;
         fb->log_h = fb->panel_w;
@@ -282,6 +334,7 @@ HCFB_FN int hcfb_open(hcfb_t *fb)
         return -1;
     }
     fb->var = fb->orig_var;
+    hcfb__probe_screen(fb);
     if (hcfb__native_mode(fb) < 0) {
         hcfb__unmap(fb);
         close(fb->fd);
@@ -374,6 +427,7 @@ HCFB_FN int hcfb__try_hw(hcfb_t *fb, int w, int h, int fmt)
         return 0;
     if (hcfb__set_mode(fb, w, h, bpp) == 0) {
         fb->hw_active = 1;
+        fb->last_dw = fb->last_dh = 0;
         return 1;
     }
     fb->hw_failed_w = w;
@@ -387,6 +441,31 @@ HCFB_FN void hcfb__fill_rect(hcfb_t *fb, uint8_t *dst, int x, int y, int w, int 
     int bpp = (int)fb->var.bits_per_pixel / 8, yy;
     for (yy = y; yy < y + h; yy++)
         memset(dst + (size_t)yy * fb->fix.line_length + (size_t)x * bpp, 0, (size_t)w * bpp);
+}
+
+/* Destination rectangle for a w x h frame in a W x H area, per HCFB_SCALE. */
+HCFB_FN void hcfb__fit(const hcfb_t *fb, int w, int h, int W, int H,
+                       int *dx, int *dy, int *dw, int *dh)
+{
+    if (fb->scale == HCFB_SCALE_FULL) {
+        *dw = W;
+        *dh = H;
+    } else if (fb->scale == HCFB_SCALE_INTEGER && w <= W && h <= H) {
+        int k = W / w < H / h ? W / w : H / h;
+        *dw = w * k;
+        *dh = h * k;
+    } else {
+        *dw = W;
+        *dh = (int)((int64_t)h * W / w);
+        if (*dh > H) {
+            *dh = H;
+            *dw = (int)((int64_t)w * H / h);
+        }
+    }
+    if (*dw < 1) *dw = 1;
+    if (*dh < 1) *dh = 1;
+    *dx = (W - *dw) / 2;
+    *dy = (H - *dh) / 2;
 }
 
 /*
@@ -404,6 +483,12 @@ HCFB_FN int hcfb_present(hcfb_t *fb, const void *src, int w, int h, int pitch, i
         return -1;
 
     if (fb->want_hw && fmt != HCFB_FMT_PAL8 && hcfb__try_hw(fb, w, h, fmt)) {
+        /* The display engine scales the source-sized layer onto the screen. */
+        hcfb__fit(fb, w, h, fb->screen_w, fb->screen_h, &dx, &dy, &dw, &dh);
+        if (dx != fb->last_dx || dy != fb->last_dy || dw != fb->last_dw || dh != fb->last_dh) {
+            hcfb__set_scale(fb, dx, dy, dw, dh);
+            fb->last_dx = dx; fb->last_dy = dy; fb->last_dw = dw; fb->last_dh = dh;
+        }
         dst = hcfb__backbuffer(fb);
         line = fb->fix.line_length;
         for (y = 0; y < h; y++)
@@ -416,25 +501,7 @@ HCFB_FN int hcfb_present(hcfb_t *fb, const void *src, int w, int h, int pitch, i
         hcfb__native_mode(fb);
 
     /* Destination rectangle in logical (landscape) coordinates. */
-    if (fb->scale == HCFB_SCALE_FULL) {
-        dw = fb->log_w;
-        dh = fb->log_h;
-    } else if (fb->scale == HCFB_SCALE_INTEGER && w <= fb->log_w && h <= fb->log_h) {
-        int k = fb->log_w / w < fb->log_h / h ? fb->log_w / w : fb->log_h / h;
-        dw = w * k;
-        dh = h * k;
-    } else {
-        dw = fb->log_w;
-        dh = (int)((int64_t)h * fb->log_w / w);
-        if (dh > fb->log_h) {
-            dh = fb->log_h;
-            dw = (int)((int64_t)w * fb->log_h / h);
-        }
-    }
-    if (dw < 1) dw = 1;
-    if (dh < 1) dh = 1;
-    dx = (fb->log_w - dw) / 2;
-    dy = (fb->log_h - dh) / 2;
+    hcfb__fit(fb, w, h, fb->log_w, fb->log_h, &dx, &dy, &dw, &dh);
 
     if (fb->xmap_cap < dw) {
         uint32_t *m = (uint32_t *)realloc(fb->xmap, sizeof(uint32_t) * (size_t)dw);
