@@ -17,7 +17,7 @@ define LIBRETRO_PROSYSTEM_BUILD_CMDS
 endef
 
 define LIBRETRO_PROSYSTEM_INSTALL_TARGET_CMDS
-	$(INSTALL) -D -m 0755 $(@D)/./prosystem_libretro.so \
+	$(INSTALL) -D -m 0755 $(firstword $(wildcard $(@D)/./prosystem_libretro.so $(@D)/prosystem_libretro.so)) \
 		$(TARGET_DIR)/usr/lib/libretro/prosystem_libretro.so
 	$(TARGET_STRIP) --strip-unneeded $(TARGET_DIR)/usr/lib/libretro/prosystem_libretro.so
 endef

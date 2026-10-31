@@ -17,7 +17,7 @@ define LIBRETRO_GPSP_BUILD_CMDS
 endef
 
 define LIBRETRO_GPSP_INSTALL_TARGET_CMDS
-	$(INSTALL) -D -m 0755 $(@D)/./gpsp_libretro.so \
+	$(INSTALL) -D -m 0755 $(firstword $(wildcard $(@D)/./gpsp_libretro.so $(@D)/gpsp_libretro.so)) \
 		$(TARGET_DIR)/usr/lib/libretro/gpsp_libretro.so
 	$(TARGET_STRIP) --strip-unneeded $(TARGET_DIR)/usr/lib/libretro/gpsp_libretro.so
 endef

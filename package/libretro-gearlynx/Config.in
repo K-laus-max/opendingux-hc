@@ -1,0 +1,6 @@
+config BR2_PACKAGE_LIBRETRO_GEARLYNX
+	bool "libretro-gearlynx"
+	depends on BR2_INSTALL_LIBSTDCPP
+	select BR2_PACKAGE_LIBRETRO_CORE_INFO
+	help
+	  gearlynx libretro core (https://github.com/drhelius/Gearlynx).

@@ -4,7 +4,7 @@
 #
 ################################################################################
 
-LIBRETRO_MAME2003_PLUS_VERSION = df60f6466d678f38bcb978d73983c9c7ed2cba6e
+LIBRETRO_MAME2003_PLUS_VERSION = 90149e76d23181228e148794067484a84bf00d54
 LIBRETRO_MAME2003_PLUS_SITE = https://github.com/libretro/mame2003-plus-libretro.git
 LIBRETRO_MAME2003_PLUS_SITE_METHOD = git
 LIBRETRO_MAME2003_PLUS_GIT_SUBMODULES = YES
@@ -17,7 +17,7 @@ define LIBRETRO_MAME2003_PLUS_BUILD_CMDS
 endef
 
 define LIBRETRO_MAME2003_PLUS_INSTALL_TARGET_CMDS
-	$(INSTALL) -D -m 0755 $(@D)/./mame2003_plus_libretro.so \
+	$(INSTALL) -D -m 0755 $(firstword $(wildcard $(@D)/./mame2003_plus_libretro.so $(@D)/mame2003_plus_libretro.so)) \
 		$(TARGET_DIR)/usr/lib/libretro/mame2003_plus_libretro.so
 	$(TARGET_STRIP) --strip-unneeded $(TARGET_DIR)/usr/lib/libretro/mame2003_plus_libretro.so
 endef

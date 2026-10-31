@@ -1,0 +1,6 @@
+config BR2_PACKAGE_LIBRETRO_FUSE
+	bool "libretro-fuse"
+	depends on BR2_INSTALL_LIBSTDCPP
+	select BR2_PACKAGE_LIBRETRO_CORE_INFO
+	help
+	  fuse libretro core (https://github.com/libretro/fuse-libretro).

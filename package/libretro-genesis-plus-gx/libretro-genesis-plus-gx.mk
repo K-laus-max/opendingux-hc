@@ -17,7 +17,7 @@ define LIBRETRO_GENESIS_PLUS_GX_BUILD_CMDS
 endef
 
 define LIBRETRO_GENESIS_PLUS_GX_INSTALL_TARGET_CMDS
-	$(INSTALL) -D -m 0755 $(@D)/./genesis_plus_gx_libretro.so \
+	$(INSTALL) -D -m 0755 $(firstword $(wildcard $(@D)/./genesis_plus_gx_libretro.so $(@D)/genesis_plus_gx_libretro.so)) \
 		$(TARGET_DIR)/usr/lib/libretro/genesis_plus_gx_libretro.so
 	$(TARGET_STRIP) --strip-unneeded $(TARGET_DIR)/usr/lib/libretro/genesis_plus_gx_libretro.so
 endef

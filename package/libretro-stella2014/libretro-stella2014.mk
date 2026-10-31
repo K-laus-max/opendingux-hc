@@ -17,7 +17,7 @@ define LIBRETRO_STELLA2014_BUILD_CMDS
 endef
 
 define LIBRETRO_STELLA2014_INSTALL_TARGET_CMDS
-	$(INSTALL) -D -m 0755 $(@D)/./stella2014_libretro.so \
+	$(INSTALL) -D -m 0755 $(firstword $(wildcard $(@D)/./stella2014_libretro.so $(@D)/stella2014_libretro.so)) \
 		$(TARGET_DIR)/usr/lib/libretro/stella2014_libretro.so
 	$(TARGET_STRIP) --strip-unneeded $(TARGET_DIR)/usr/lib/libretro/stella2014_libretro.so
 endef

@@ -1,0 +1,6 @@
+config BR2_PACKAGE_LIBRETRO_GEARTOWNS
+	bool "libretro-geartowns"
+	depends on BR2_INSTALL_LIBSTDCPP
+	select BR2_PACKAGE_LIBRETRO_CORE_INFO
+	help
+	  geartowns libretro core (https://github.com/drhelius/Geartowns).

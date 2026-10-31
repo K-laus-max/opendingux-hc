@@ -17,7 +17,7 @@ define LIBRETRO_RACE_BUILD_CMDS
 endef
 
 define LIBRETRO_RACE_INSTALL_TARGET_CMDS
-	$(INSTALL) -D -m 0755 $(@D)/./race_libretro.so \
+	$(INSTALL) -D -m 0755 $(firstword $(wildcard $(@D)/./race_libretro.so $(@D)/race_libretro.so)) \
 		$(TARGET_DIR)/usr/lib/libretro/race_libretro.so
 	$(TARGET_STRIP) --strip-unneeded $(TARGET_DIR)/usr/lib/libretro/race_libretro.so
 endef

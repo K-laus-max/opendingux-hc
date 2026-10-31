@@ -17,7 +17,7 @@ define LIBRETRO_HANDY_BUILD_CMDS
 endef
 
 define LIBRETRO_HANDY_INSTALL_TARGET_CMDS
-	$(INSTALL) -D -m 0755 $(@D)/./handy_libretro.so \
+	$(INSTALL) -D -m 0755 $(firstword $(wildcard $(@D)/./handy_libretro.so $(@D)/handy_libretro.so)) \
 		$(TARGET_DIR)/usr/lib/libretro/handy_libretro.so
 	$(TARGET_STRIP) --strip-unneeded $(TARGET_DIR)/usr/lib/libretro/handy_libretro.so
 endef

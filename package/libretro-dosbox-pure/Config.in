@@ -1,0 +1,6 @@
+config BR2_PACKAGE_LIBRETRO_DOSBOX_PURE
+	bool "libretro-dosbox-pure"
+	depends on BR2_INSTALL_LIBSTDCPP
+	select BR2_PACKAGE_LIBRETRO_CORE_INFO
+	help
+	  dosbox_pure libretro core (https://git.libretro.com/libretro/dosbox-pure).

@@ -1,0 +1,6 @@
+config BR2_PACKAGE_LIBRETRO_DINOTHAWR
+	bool "libretro-dinothawr"
+	depends on BR2_INSTALL_LIBSTDCPP
+	select BR2_PACKAGE_LIBRETRO_CORE_INFO
+	help
+	  dinothawr libretro core (https://github.com/libretro/Dinothawr).

@@ -17,7 +17,7 @@ define LIBRETRO_MEDNAFEN_PCE_FAST_BUILD_CMDS
 endef
 
 define LIBRETRO_MEDNAFEN_PCE_FAST_INSTALL_TARGET_CMDS
-	$(INSTALL) -D -m 0755 $(@D)/./mednafen_pce_fast_libretro.so \
+	$(INSTALL) -D -m 0755 $(firstword $(wildcard $(@D)/./mednafen_pce_fast_libretro.so $(@D)/mednafen_pce_fast_libretro.so)) \
 		$(TARGET_DIR)/usr/lib/libretro/mednafen_pce_fast_libretro.so
 	$(TARGET_STRIP) --strip-unneeded $(TARGET_DIR)/usr/lib/libretro/mednafen_pce_fast_libretro.so
 endef

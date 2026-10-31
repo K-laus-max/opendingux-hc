@@ -1,0 +1,6 @@
+config BR2_PACKAGE_LIBRETRO_ARDENS
+	bool "libretro-ardens"
+	depends on BR2_INSTALL_LIBSTDCPP
+	select BR2_PACKAGE_LIBRETRO_CORE_INFO
+	help
+	  ardens libretro core (https://git.libretro.com/libretro/Ardens).

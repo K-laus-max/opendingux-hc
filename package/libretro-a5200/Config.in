@@ -1,0 +1,6 @@
+config BR2_PACKAGE_LIBRETRO_A5200
+	bool "libretro-a5200"
+	depends on BR2_INSTALL_LIBSTDCPP
+	select BR2_PACKAGE_LIBRETRO_CORE_INFO
+	help
+	  a5200 libretro core (https://github.com/libretro/a5200).

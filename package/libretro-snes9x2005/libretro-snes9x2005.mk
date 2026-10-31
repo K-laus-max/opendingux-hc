@@ -17,7 +17,7 @@ define LIBRETRO_SNES9X2005_BUILD_CMDS
 endef
 
 define LIBRETRO_SNES9X2005_INSTALL_TARGET_CMDS
-	$(INSTALL) -D -m 0755 $(@D)/./snes9x2005_libretro.so \
+	$(INSTALL) -D -m 0755 $(firstword $(wildcard $(@D)/./snes9x2005_libretro.so $(@D)/snes9x2005_libretro.so)) \
 		$(TARGET_DIR)/usr/lib/libretro/snes9x2005_libretro.so
 	$(TARGET_STRIP) --strip-unneeded $(TARGET_DIR)/usr/lib/libretro/snes9x2005_libretro.so
 endef

@@ -17,7 +17,7 @@ define LIBRETRO_FCEUMM_BUILD_CMDS
 endef
 
 define LIBRETRO_FCEUMM_INSTALL_TARGET_CMDS
-	$(INSTALL) -D -m 0755 $(@D)/./fceumm_libretro.so \
+	$(INSTALL) -D -m 0755 $(firstword $(wildcard $(@D)/./fceumm_libretro.so $(@D)/fceumm_libretro.so)) \
 		$(TARGET_DIR)/usr/lib/libretro/fceumm_libretro.so
 	$(TARGET_STRIP) --strip-unneeded $(TARGET_DIR)/usr/lib/libretro/fceumm_libretro.so
 endef

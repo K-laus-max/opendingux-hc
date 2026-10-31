@@ -17,7 +17,7 @@ define LIBRETRO_PRBOOM_BUILD_CMDS
 endef
 
 define LIBRETRO_PRBOOM_INSTALL_TARGET_CMDS
-	$(INSTALL) -D -m 0755 $(@D)/./prboom_libretro.so \
+	$(INSTALL) -D -m 0755 $(firstword $(wildcard $(@D)/./prboom_libretro.so $(@D)/prboom_libretro.so)) \
 		$(TARGET_DIR)/usr/lib/libretro/prboom_libretro.so
 	$(TARGET_STRIP) --strip-unneeded $(TARGET_DIR)/usr/lib/libretro/prboom_libretro.so
 endef

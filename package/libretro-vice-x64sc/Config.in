@@ -1,0 +1,6 @@
+config BR2_PACKAGE_LIBRETRO_VICE_X64SC
+	bool "libretro-vice-x64sc"
+	depends on BR2_INSTALL_LIBSTDCPP
+	select BR2_PACKAGE_LIBRETRO_CORE_INFO
+	help
+	  vice_x64sc libretro core (https://github.com/libretro/vice-libretro).

@@ -17,7 +17,7 @@ define LIBRETRO_GW_BUILD_CMDS
 endef
 
 define LIBRETRO_GW_INSTALL_TARGET_CMDS
-	$(INSTALL) -D -m 0755 $(@D)/./gw_libretro.so \
+	$(INSTALL) -D -m 0755 $(firstword $(wildcard $(@D)/./gw_libretro.so $(@D)/gw_libretro.so)) \
 		$(TARGET_DIR)/usr/lib/libretro/gw_libretro.so
 	$(TARGET_STRIP) --strip-unneeded $(TARGET_DIR)/usr/lib/libretro/gw_libretro.so
 endef

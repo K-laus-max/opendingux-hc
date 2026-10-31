@@ -1,0 +1,6 @@
+config BR2_PACKAGE_LIBRETRO_VITAQUAKE2_ROGUE
+	bool "libretro-vitaquake2-rogue"
+	depends on BR2_INSTALL_LIBSTDCPP
+	select BR2_PACKAGE_LIBRETRO_CORE_INFO
+	help
+	  vitaquake2-rogue libretro core (https://github.com/libretro/vitaquake2).

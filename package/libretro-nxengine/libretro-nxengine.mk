@@ -17,7 +17,7 @@ define LIBRETRO_NXENGINE_BUILD_CMDS
 endef
 
 define LIBRETRO_NXENGINE_INSTALL_TARGET_CMDS
-	$(INSTALL) -D -m 0755 $(@D)/./nxengine_libretro.so \
+	$(INSTALL) -D -m 0755 $(firstword $(wildcard $(@D)/./nxengine_libretro.so $(@D)/nxengine_libretro.so)) \
 		$(TARGET_DIR)/usr/lib/libretro/nxengine_libretro.so
 	$(TARGET_STRIP) --strip-unneeded $(TARGET_DIR)/usr/lib/libretro/nxengine_libretro.so
 endef

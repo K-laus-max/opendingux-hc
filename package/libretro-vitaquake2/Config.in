@@ -1,0 +1,6 @@
+config BR2_PACKAGE_LIBRETRO_VITAQUAKE2
+	bool "libretro-vitaquake2"
+	depends on BR2_INSTALL_LIBSTDCPP
+	select BR2_PACKAGE_LIBRETRO_CORE_INFO
+	help
+	  vitaquake2 libretro core (https://github.com/libretro/vitaquake2).

@@ -1,0 +1,6 @@
+config BR2_PACKAGE_LIBRETRO_UW8
+	bool "libretro-uw8"
+	depends on BR2_INSTALL_LIBSTDCPP
+	select BR2_PACKAGE_LIBRETRO_CORE_INFO
+	help
+	  uw8 libretro core (https://github.com/libretro/uw8-libretro).

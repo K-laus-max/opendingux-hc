@@ -17,7 +17,7 @@ define LIBRETRO_FBALPHA2012_NEOGEO_BUILD_CMDS
 endef
 
 define LIBRETRO_FBALPHA2012_NEOGEO_INSTALL_TARGET_CMDS
-	$(INSTALL) -D -m 0755 $(@D)/./fbalpha2012_neogeo_libretro.so \
+	$(INSTALL) -D -m 0755 $(firstword $(wildcard $(@D)/./fbalpha2012_neogeo_libretro.so $(@D)/fbalpha2012_neogeo_libretro.so)) \
 		$(TARGET_DIR)/usr/lib/libretro/fbalpha2012_neogeo_libretro.so
 	$(TARGET_STRIP) --strip-unneeded $(TARGET_DIR)/usr/lib/libretro/fbalpha2012_neogeo_libretro.so
 endef

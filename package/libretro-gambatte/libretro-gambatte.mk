@@ -17,7 +17,7 @@ define LIBRETRO_GAMBATTE_BUILD_CMDS
 endef
 
 define LIBRETRO_GAMBATTE_INSTALL_TARGET_CMDS
-	$(INSTALL) -D -m 0755 $(@D)/./gambatte_libretro.so \
+	$(INSTALL) -D -m 0755 $(firstword $(wildcard $(@D)/./gambatte_libretro.so $(@D)/gambatte_libretro.so)) \
 		$(TARGET_DIR)/usr/lib/libretro/gambatte_libretro.so
 	$(TARGET_STRIP) --strip-unneeded $(TARGET_DIR)/usr/lib/libretro/gambatte_libretro.so
 endef

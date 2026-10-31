@@ -5,5 +5,6 @@ menu "OpenDingux-HC (HiChip HC16xx) packages"
 	source "$BR2_EXTERNAL_OPENDINGUX_HC_PATH/package/opendingux-hc-base/Config.in"
 	source "$BR2_EXTERNAL_OPENDINGUX_HC_PATH/package/retroarch-dingux/Config.in"
 	source "$BR2_EXTERNAL_OPENDINGUX_HC_PATH/package/libretro-pcsx-rearmed/Config.in"
+	source "$BR2_EXTERNAL_OPENDINGUX_HC_PATH/package/libretro-scummvm/Config.in"
 	source "$BR2_EXTERNAL_OPENDINGUX_HC_PATH/package/Config.in.cores"
 endmenu

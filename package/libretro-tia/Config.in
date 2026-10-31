@@ -1,0 +1,6 @@
+config BR2_PACKAGE_LIBRETRO_TIA
+	bool "libretro-tia"
+	depends on BR2_INSTALL_LIBSTDCPP
+	select BR2_PACKAGE_LIBRETRO_CORE_INFO
+	help
+	  tia libretro core (https://git.libretro.com/libretro/tia).

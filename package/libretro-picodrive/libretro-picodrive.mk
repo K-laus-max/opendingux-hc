@@ -17,7 +17,7 @@ define LIBRETRO_PICODRIVE_BUILD_CMDS
 endef
 
 define LIBRETRO_PICODRIVE_INSTALL_TARGET_CMDS
-	$(INSTALL) -D -m 0755 $(@D)/./picodrive_libretro.so \
+	$(INSTALL) -D -m 0755 $(firstword $(wildcard $(@D)/./picodrive_libretro.so $(@D)/picodrive_libretro.so)) \
 		$(TARGET_DIR)/usr/lib/libretro/picodrive_libretro.so
 	$(TARGET_STRIP) --strip-unneeded $(TARGET_DIR)/usr/lib/libretro/picodrive_libretro.so
 endef

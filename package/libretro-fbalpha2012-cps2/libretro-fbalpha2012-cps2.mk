@@ -17,7 +17,7 @@ define LIBRETRO_FBALPHA2012_CPS2_BUILD_CMDS
 endef
 
 define LIBRETRO_FBALPHA2012_CPS2_INSTALL_TARGET_CMDS
-	$(INSTALL) -D -m 0755 $(@D)/./fbalpha2012_cps2_libretro.so \
+	$(INSTALL) -D -m 0755 $(firstword $(wildcard $(@D)/./fbalpha2012_cps2_libretro.so $(@D)/fbalpha2012_cps2_libretro.so)) \
 		$(TARGET_DIR)/usr/lib/libretro/fbalpha2012_cps2_libretro.so
 	$(TARGET_STRIP) --strip-unneeded $(TARGET_DIR)/usr/lib/libretro/fbalpha2012_cps2_libretro.so
 endef

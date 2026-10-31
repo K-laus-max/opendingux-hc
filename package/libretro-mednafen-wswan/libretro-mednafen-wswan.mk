@@ -17,7 +17,7 @@ define LIBRETRO_MEDNAFEN_WSWAN_BUILD_CMDS
 endef
 
 define LIBRETRO_MEDNAFEN_WSWAN_INSTALL_TARGET_CMDS
-	$(INSTALL) -D -m 0755 $(@D)/./mednafen_wswan_libretro.so \
+	$(INSTALL) -D -m 0755 $(firstword $(wildcard $(@D)/./mednafen_wswan_libretro.so $(@D)/mednafen_wswan_libretro.so)) \
 		$(TARGET_DIR)/usr/lib/libretro/mednafen_wswan_libretro.so
 	$(TARGET_STRIP) --strip-unneeded $(TARGET_DIR)/usr/lib/libretro/mednafen_wswan_libretro.so
 endef
