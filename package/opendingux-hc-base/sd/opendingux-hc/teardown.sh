@@ -2,6 +2,7 @@
 # OpenDingux-HC shutdown helper, run by /etc/init.d/rcK (SD rootfs) before the
 # vendor init unmounts everything: stop the chroot and release its images so
 # the FAT card is left clean.
+export PATH=/tmp/bin:$PATH   # full BusyBox installed by cubegm/icube.sh
 ROOT=/tmp/hcd
 HCD=/mnt/sdcard/opendingux-hc
 grep -q " $ROOT " /proc/mounts || exit 0
@@ -34,4 +35,6 @@ while read -r m; do
 	umount "$m" 2>/dev/null || umount -l "$m"
 done
 [ -n "$loop" ] && losetup -d "$loop" 2>/dev/null
+rloop=$(cat /tmp/opendingux-hc-root.loop 2>/dev/null)
+[ -n "$rloop" ] && losetup -d "$rloop" 2>/dev/null
 sync

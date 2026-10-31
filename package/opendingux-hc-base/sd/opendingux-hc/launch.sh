@@ -6,6 +6,7 @@
 # later.  It mounts the OpenDingux userland image from the SD card, prepares
 # the chroot and starts stage 2 (/usr/sbin/opendingux-hc-init) inside it.
 
+export PATH=/tmp/bin:$PATH   # full BusyBox installed by cubegm/icube.sh
 SD=/mnt/sdcard
 HCD=$SD/opendingux-hc
 ROOT=/tmp/hcd
@@ -91,7 +92,9 @@ fi
 
 mark "mounting system image"
 mkdir -p "$ROOT"
-mount -o loop,ro "$HCD/rootfs.ext4" "$ROOT" || fail "cannot mount rootfs.ext4"
+rloop=$(losetup -f) && losetup -r "$rloop" "$HCD/rootfs.ext4" || fail "losetup rootfs.ext4"
+mount -t ext4 -o ro "$rloop" "$ROOT" || fail "cannot mount rootfs.ext4"
+echo "$rloop" > /tmp/opendingux-hc-root.loop
 mount -t proc proc "$ROOT/proc"
 mount --bind /sys "$ROOT/sys"
 mount --bind /dev "$ROOT/dev"

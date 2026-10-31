@@ -8,7 +8,9 @@ Per device this writes vendor/<device>/:
             and the 128 MB alias set when present)
   etc/      /etc of the kernel's built-in initramfs (bound over /etc by S99app
             when the card has rootfs/etc), symlinks dropped
-  cubevol/  vendor input/volume/battery daemon and the libraries it needs
+  runtime/  vendor input/volume/battery daemon (cubevol) and the full busybox
+            of the stock rootfs (the initramfs busybox only has 54 applets),
+            with the libraries they need
 """
 import gzip, os, shutil, struct, sys
 
@@ -116,10 +118,12 @@ def extract(stock, out, name):
             open(target, "wb").write(data)
 
     rootfs = os.path.join(src, "rootfs")
-    cv = os.path.join(dst, "cubevol")
-    os.makedirs(os.path.join(cv, "lib"))
-    shutil.copy2(os.path.join(rootfs, "usr", "bin", "cubevol"), cv)
-    todo, seen = elf_needed(os.path.join(cv, "cubevol")), set()
+    rt = os.path.join(dst, "runtime")
+    os.makedirs(os.path.join(rt, "lib"))
+    shutil.copy2(os.path.join(rootfs, "usr", "bin", "cubevol"), rt)
+    shutil.copy2(os.path.join(rootfs, "bin", "busybox"), rt)
+    todo = elf_needed(os.path.join(rt, "cubevol")) + elf_needed(os.path.join(rt, "busybox"))
+    seen = set()
     while todo:
         lib = todo.pop()
         if lib in seen or lib == "ld.so.1":
@@ -128,12 +132,12 @@ def extract(stock, out, name):
         for d in ("lib", "usr/lib"):
             p = os.path.join(rootfs, d, lib)
             if os.path.exists(p):
-                shutil.copy2(os.path.realpath(p), os.path.join(cv, "lib", lib))
+                shutil.copy2(os.path.realpath(p), os.path.join(rt, "lib", lib))
                 todo += elf_needed(p)
                 break
         else:
             sys.exit("%s: library %s not found" % (name, lib))
-    print("%-18s etc=%d files, cubevol libs: %s" % (
+    print("%-18s etc=%d files, runtime libs: %s" % (
         name, sum(len(f) for _, _, f in os.walk(etc)), " ".join(sorted(seen))))
 
 

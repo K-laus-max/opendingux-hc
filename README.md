@@ -57,7 +57,7 @@ docker run --rm -v $PWD:/src -w /src opendingux-hc-build ./build.sh   # output/i
 ```
 
 `vendor/<device>/` holds the stock boot files (kernel, DTB, AVP firmware, logo),
-the kernel's initramfs `/etc` and the `cubevol` daemon, extracted from stock
+the kernel's initramfs `/etc`, the `cubevol` daemon and the full BusyBox, extracted from stock
 backups with `tools/extract_vendor.py`. They belong to their respective owners.
 
 ## Acknowledgements

@@ -74,7 +74,7 @@ def build_device(name, args):
     os.makedirs(os.path.join(hcd, "log"))
     for f in ("launch.sh", "teardown.sh", "config.txt"):
         shutil.copy2(os.path.join(sdsrc, "opendingux-hc", f), hcd)
-    shutil.copytree(os.path.join(vend, "cubevol"), os.path.join(hcd, "vendor"))
+    shutil.copytree(os.path.join(vend, "runtime"), os.path.join(hcd, "vendor"))
     with open(os.path.join(hcd, "vendor", "cubevol.sh"), "w") as f:
         f.write(CUBEVOL_SH)
     shutil.copy2(args.rootfs, os.path.join(hcd, "rootfs.ext4"))
