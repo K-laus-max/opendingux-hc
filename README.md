@@ -28,6 +28,15 @@ None of the images has been tested on real hardware yet. The userland
 | SF3000 HD | `sf3000-hd` | 854x480, rotated | not tested, experimental (SF3500 kernel) |
 | SF3100 | `sf3100` | 854x480, rotated | not tested, experimental (SF3500 kernel) |
 
+Other devices with the same SoC may or may not work.
+
+If it does not boot or something is wrong, please open an issue with:
+
+- model name, mainboard marking (e.g. `R36S-V2.6(0712)`) and a photo of the board if possible
+- when and where you bought it (shop / product page)
+- what happens, and the files in `/opendingux-hc/log/` on the card
+- the stock firmware: at least the `cubegm/` folder of the original SD card (no game ROMs)
+
 ## Install
 
 Format a card as FAT32 (MBR, one partition), copy the contents of `<device>.zip`
