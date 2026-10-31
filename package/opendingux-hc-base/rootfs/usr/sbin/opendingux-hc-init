@@ -34,6 +34,11 @@ for s in /etc/opendingux-hc/init.d/S*; do
 	[ -x "$s" ] && "$s" start
 done
 
+# HDMI sticks: USB pad -> joy_key (handhelds have the vendor cubevol).
+if [ "$ODHC_INPUT" = js ]; then
+	/usr/sbin/hcjoyd &
+	sleep 0.2
+fi
 /usr/sbin/hckeyd &
 
 fails=0

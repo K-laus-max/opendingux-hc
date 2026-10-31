@@ -53,23 +53,30 @@ cat /proc/version
 grep -E 'MemTotal|SwapTotal' /proc/meminfo
 cat /proc/device-tree/board/label 2>/dev/null; echo
 
-HCFB_SCALE=aspect HCFB_SCALER=sw HCFB_BPP=32 HCFB_ROTATE= HCFB_PANEL= ODHC_SWAP=auto
+HCFB_SCALE=aspect HCFB_SCALER=sw HCFB_BPP=32 HCFB_ROTATE= HCFB_PANEL= ODHC_SWAP=auto ODHC_JS_MAP=
 [ -f "$HCD/config.txt" ] && . "$HCD/config.txt"
 
 # cubevol (vendor) publishes buttons/volume/battery and services the
 # hardware watchdog (30 s), so start it before anything slow.  The SD rootfs
-# inittab respawns it once init re-reads its configuration.
-mark "starting cubevol"
-init -q
-i=0
-while ! pidof cubevol >/dev/null && [ $i -lt 30 ]; do sleep 0.1; i=$((i + 1)); done
-if ! pidof cubevol >/dev/null; then
-	log "init did not start cubevol, launching it directly"
-	/bin/sh "$HCD/vendor/cubevol.sh" >"$HCD/log/cubevol.log" 2>&1 &
+# inittab respawns it once init re-reads its configuration.  Devices without
+# cubevol (HDMI sticks with USB pads) get hcjoyd in stage 2 instead.
+ODHC_INPUT=cubevol
+if [ -x "$HCD/vendor/cubevol" ] || [ -f "$HCD/vendor/cubevol" ]; then
+	mark "starting cubevol"
+	init -q
+	i=0
+	while ! pidof cubevol >/dev/null && [ $i -lt 30 ]; do sleep 0.1; i=$((i + 1)); done
+	if ! pidof cubevol >/dev/null; then
+		log "init did not start cubevol, launching it directly"
+		/bin/sh "$HCD/vendor/cubevol.sh" >"$HCD/log/cubevol.log" 2>&1 &
+	fi
+	i=0
+	while [ ! -e /tmp/joy_key ] && [ $i -lt 50 ]; do sleep 0.1; i=$((i + 1)); done
+	mark "cubevol: $(pidof cubevol || echo 'not running'), joy_key: $([ -e /tmp/joy_key ] && echo yes || echo no)"
+else
+	ODHC_INPUT=js
+	mark "no cubevol: USB pad input (hcjoyd)"
 fi
-i=0
-while [ ! -e /tmp/joy_key ] && [ $i -lt 50 ]; do sleep 0.1; i=$((i + 1)); done
-mark "cubevol: $(pidof cubevol || echo 'not running'), joy_key: $([ -e /tmp/joy_key ] && echo yes || echo no)"
 [ -e /tmp/joy_key ] || touch /tmp/joy_key
 
 # 128MB boards only leave ~42MB to Linux: use the swap file there.  The R36
@@ -131,6 +138,8 @@ ${HCFB_ROTATE:+export HCFB_ROTATE='$HCFB_ROTATE'}
 ${HCFB_PANEL:+export HCFB_PANEL='$HCFB_PANEL'}
 export ODHC_BOARD='$(cat /proc/device-tree/board/label 2>/dev/null)'
 export ODHC_MEMTOTAL='$mem'
+export ODHC_INPUT='$ODHC_INPUT'
+${ODHC_JS_MAP:+export ODHC_JS_MAP='$ODHC_JS_MAP'}
 EOF
 
 mark "starting stage 2"

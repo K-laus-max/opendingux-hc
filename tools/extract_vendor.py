@@ -14,7 +14,7 @@ Per device this writes vendor/<device>/:
 """
 import gzip, os, shutil, struct, sys
 
-BOOT = ["vmlinux.uImage", "dtb.bin", "avp.uImage", "xgame-logo.bmp", "cubepoweroff.bmp",
+BOOT = ["app.uImage", "vmlinux.uImage", "dtb.bin", "avp.uImage", "xgame-logo.bmp", "cubepoweroff.bmp",
         "advapi32.dll", "Bubbles.scr", "ApplicationFrame.dll"]
 ALIAS = ["advapi32.dll", "Bubbles.scr", "ApplicationFrame.dll"]
 
@@ -22,6 +22,7 @@ ALIAS = ["advapi32.dll", "Bubbles.scr", "ApplicationFrame.dll"]
 DEVICES = {
     "r36s-v26": ("R36SX_v2.6/R36SX V2.6 (0712) Minimal Backup", None, None),
     "gb350": ("GB350/GB350", None, None),
+    "m18-pro": ("M18_Pro/M18_Pro", None, None),
     "sf3000": ("SF3000/SF3000_sdcard", None, None),
     "sf3000hd-nohdmi": ("SF3000HD_without_HDMI/SF3000_new_sdcard", None, None),
     "sf3500": ("SF3500/SF3500_sdcard", None, None),
@@ -31,7 +32,13 @@ DEVICES = {
                         "R36SX_v2.6/R36SX V2.6 (0712) Minimal Backup", "all"),
     "sf3000-hd": ("SF3000_HD/SF3000_HD_sdcard_v1.1", "SF3500/SF3500_sdcard", "kernel"),
     "sf3100": ("SF3100/SF3100_sdcard", "SF3500/SF3500_sdcard", "kernel"),
+    # HDMI game sticks (A3101): plain kernels without FUSE, and no cubevol
+    # (USB pads).  Boot the R36SX v2.6 kernels (FUSE, icube.sh hook) with the
+    # stick's own DTB/AVP/app loader; runtime busybox from the donor rootfs.
+    "a3101-m8": ("M8_A3101/M8", "R36SX_v2.6/R36SX V2.6 (0712) Minimal Backup", "kernel"),
+    "a3101-m15pro": ("M15_Pro/M15_Pro", "R36SX_v2.6/R36SX V2.6 (0712) Minimal Backup", "kernel"),
 }
+NO_CUBEVOL = {"a3101-m8", "a3101-m15pro"}
 
 
 def elf_needed(path):
@@ -117,12 +124,14 @@ def extract(stock, out, name):
             os.makedirs(os.path.dirname(target), exist_ok=True)
             open(target, "wb").write(data)
 
-    rootfs = os.path.join(src, "rootfs")
+    rootfs = os.path.join(donor if name in NO_CUBEVOL else src, "rootfs")
     rt = os.path.join(dst, "runtime")
     os.makedirs(os.path.join(rt, "lib"))
-    shutil.copy2(os.path.join(rootfs, "usr", "bin", "cubevol"), rt)
     shutil.copy2(os.path.join(rootfs, "bin", "busybox"), rt)
-    todo = elf_needed(os.path.join(rt, "cubevol")) + elf_needed(os.path.join(rt, "busybox"))
+    todo = elf_needed(os.path.join(rt, "busybox"))
+    if name not in NO_CUBEVOL:
+        shutil.copy2(os.path.join(rootfs, "usr", "bin", "cubevol"), rt)
+        todo += elf_needed(os.path.join(rt, "cubevol"))
     seen = set()
     while todo:
         lib = todo.pop()

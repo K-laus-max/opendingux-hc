@@ -18,12 +18,15 @@ the research, code and documentation are written by Claude under the maintainer'
 |---|---|---|---|
 | R36S V2.6(0712) / R36SX v2.6 | `r36s-v26` | 640x480 | works (128 MB board): GMenu2X, RetroArch (Gambatte) with sound and input |
 | GB350 | `gb350` | 640x480 | not tested |
+| M18 Pro | `m18-pro` | 640x480 | not tested |
 | SF3000 | `sf3000` | 854x480, rotated | not tested |
 | SF3000HD (no HDMI) | `sf3000hd-nohdmi` | 960x540, rotated | not tested |
 | SF3500 | `sf3500` | 960x540, rotated | not tested |
 | R36SX v2.7 / R36HD | `r36sx-v27-r36hd` | 640x480 | not tested, experimental (encrypted stock kernel, boots the v2.6 boot files) |
 | SF3000 HD | `sf3000-hd` | 854x480, rotated | not tested, experimental (SF3500 kernel) |
 | SF3100 | `sf3100` | 854x480, rotated | not tested, experimental (SF3500 kernel) |
+| HDMI game stick M8 / SEGAM 066 EM (A3101, `cbA3100v31`) | `a3101-m8` | HDMI | not tested, experimental (R36SX v2.6 kernel; USB pad, map in `config.txt`) |
+| HDMI game stick M15 Pro (A3101, `dbA5100v30`) | `a3101-m15pro` | HDMI | not tested, experimental (R36SX v2.6 kernel; USB pad, map in `config.txt`) |
 
 Other devices with the same SoC may or may not work.
 

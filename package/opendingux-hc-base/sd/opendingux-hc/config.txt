@@ -13,3 +13,7 @@ HCFB_ROTATE=
 HCFB_PANEL=
 # Swap file for low-memory (128MB) units: auto | on | off
 ODHC_SWAP=auto
+# USB pad button numbers on devices without built-in buttons (HDMI sticks),
+# e.g. "a=1 b=2 x=0 y=3 l=4 r=5 l2=6 r2=7 select=8 start=9 l3=10 r3=11".
+# Empty = that default (common generic USB/2.4 GHz pads).
+ODHC_JS_MAP=

@@ -21,12 +21,22 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 NOTES = {
     "r36s-v26": "R36S V2.6(0712) / R36SX v2.6 (640x480)",
     "gb350": "GB350 (640x480)",
+    "m18-pro": "M18 Pro (640x480)",
     "sf3000": "SF3000 (854x480, rotated panel)",
     "sf3000hd-nohdmi": "SF3000HD without HDMI (960x540, rotated panel)",
     "sf3500": "SF3500 (960x540, rotated panel)",
     "r36sx-v27-r36hd": "R36SX v2.7 / R36HD - EXPERIMENTAL: boots the v2.6 boot files",
     "sf3000-hd": "SF3000 HD - EXPERIMENTAL: SF3500 kernel with its own DTB/AVP",
     "sf3100": "SF3100 - EXPERIMENTAL: SF3500 kernel with its own DTB/AVP",
+    "a3101-m8": "A3101 HDMI stick M8 / 066 EM - EXPERIMENTAL: R36SX v2.6 kernel, USB pad",
+    "a3101-m15pro": "A3101 HDMI stick M15 Pro - EXPERIMENTAL: R36SX v2.6 kernel, USB pad",
+}
+
+# config.txt defaults that differ per device.
+CONFIG = {
+    # HDMI only: render 16:9 and let the display engine scale it up.
+    "a3101-m8": {"HCFB_PANEL": "854x480"},
+    "a3101-m15pro": {"HCFB_PANEL": "854x480"},
 }
 
 CUBEVOL_SH = """#!/bin/sh
@@ -123,17 +133,25 @@ def build_device(name, args):
     shutil.copytree(os.path.join(vend, "etc"), etc)
     os.remove(os.path.join(etc, "init.d", "S99app"))
     shutil.copy2(os.path.join(sdsrc, "rootfs-etc", "init.d", "rcK"), os.path.join(etc, "init.d", "rcK"))
-    with open(os.path.join(etc, "inittab"), "a") as f:
-        f.write("\n# OpenDingux-HC: vendor input/volume/battery daemon\n"
-                "null::respawn:/bin/sh /mnt/sdcard/opendingux-hc/vendor/cubevol.sh\n")
+    has_cubevol = os.path.exists(os.path.join(vend, "runtime", "cubevol"))
+    if has_cubevol:
+        with open(os.path.join(etc, "inittab"), "a") as f:
+            f.write("\n# OpenDingux-HC: vendor input/volume/battery daemon\n"
+                    "null::respawn:/bin/sh /mnt/sdcard/opendingux-hc/vendor/cubevol.sh\n")
 
     hcd = os.path.join(sd, "opendingux-hc")
     os.makedirs(os.path.join(hcd, "log"))
     for f in ("launch.sh", "teardown.sh", "config.txt"):
         shutil.copy2(os.path.join(sdsrc, "opendingux-hc", f), hcd)
     shutil.copytree(os.path.join(vend, "runtime"), os.path.join(hcd, "vendor"))
-    with open(os.path.join(hcd, "vendor", "cubevol.sh"), "w") as f:
-        f.write(CUBEVOL_SH)
+    if has_cubevol:
+        with open(os.path.join(hcd, "vendor", "cubevol.sh"), "w") as f:
+            f.write(CUBEVOL_SH)
+    cfg = os.path.join(hcd, "config.txt")
+    text = open(cfg).read()
+    for k, v in CONFIG.get(name, {}).items():
+        text = re.sub(r"(?m)^%s=.*$" % k, "%s=%s" % (k, v), text)
+    open(cfg, "w").write(text)
     os.makedirs(os.path.join(hcd, "bin"))
     shutil.copy2(os.path.join(args.target_dir, "usr", "share", "opendingux-hc", "boot", "squashfuse_ll"),
                  os.path.join(hcd, "bin", "squashfuse_ll"))
@@ -148,7 +166,8 @@ def build_device(name, args):
         f.write("OpenDingux-HC for %s\n\n" % note)
         f.write("Put OpenDingux .opk applications in /apps and games in /roms.\n")
         f.write("Settings: /opendingux-hc/config.txt   Logs: /opendingux-hc/log/\n")
-        f.write("FN+START: quit the running app   FN+SELECT+START (2 s): power off\n")
+        f.write("Quit the running app: FN+START, or hold SELECT+START (2 s)\n")
+        f.write("Power off: hold FN+SELECT+START or L+R+SELECT+START (2 s)\n")
     for root, dirs, files in os.walk(sd):
         for n in files:
             os.chmod(os.path.join(root, n), 0o644)
