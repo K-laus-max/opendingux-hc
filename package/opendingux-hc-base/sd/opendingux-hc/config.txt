@@ -7,7 +7,7 @@ HCFB_SCALE=aspect
 HCFB_SCALER=sw
 # Framebuffer depth used in sw mode: 32 or 16
 HCFB_BPP=32
-# Panel rotation override (0/90/180/270). Leave empty to use the device tree.
+# Panel rotation override (0/90/180/270, clockwise). Empty = automatic.
 HCFB_ROTATE=
 # Physical panel size override, e.g. 640x480. Leave empty for auto.
 HCFB_PANEL=

@@ -27,7 +27,10 @@
 #include <alsa/asoundlib.h>
 #include <alsa/pcm_external.h>
 
+/* struct audio_config is 632 bytes in the 2025 firmware (R36SX, GB350,
+ * SF3500, ...) and 624 bytes in older ones (SF3000); same field offsets. */
 #define AUDDEC_INIT        0x82780301ul
+#define AUDDEC_INIT_624    0x82700301ul
 #define AUDDEC_START       0x20000304ul
 #define AUDDEC_CHECK_EOS   _IOR(3, 8, int)
 /* Decoder input fill level in percent; driver.so drops frames above 90. */
@@ -103,7 +106,8 @@ static int hc_open_device(snd_pcm_hcauddec_t *hc)
     put_u32(cfg + 28, 100);             /* audio_flush_thres */
     put_u32(cfg + 576, 0);              /* buffering_start */
     put_u32(cfg + 580, 100);            /* buffering_end */
-    if (ioctl(hc->fd, AUDDEC_INIT, cfg) < 0 || ioctl(hc->fd, AUDDEC_START, 0) < 0) {
+    if ((ioctl(hc->fd, AUDDEC_INIT, cfg) < 0 && ioctl(hc->fd, AUDDEC_INIT_624, cfg) < 0) ||
+        ioctl(hc->fd, AUDDEC_START, 0) < 0) {
         int err = -errno;
         close(hc->fd);
         hc->fd = -1;

@@ -14,12 +14,12 @@ the research, code and documentation are written by Claude under the maintainer'
 
 ## Devices
 
-None of the images has been tested on real hardware yet. The userland
-(GMenu2X, RetroArch, cores) is only verified under QEMU with a 74Kf CPU.
+Only the R36S V2.6(0712) has been tested on hardware so far. RetroArch and the
+cores are verified under QEMU (74Kf CPU) but not yet on a device.
 
 | Device | Image | Panel | Hardware test |
 |---|---|---|---|
-| R36S V2.6(0712) / R36SX v2.6 | `r36s-v26` | 640x480 | not tested |
+| R36S V2.6(0712) / R36SX v2.6 | `r36s-v26` | 640x480 | boots to GMenu2X; display, buttons and audio work (128 MB board); games not tested |
 | GB350 | `gb350` | 640x480 | not tested |
 | SF3000 | `sf3000` | 854x480, rotated | not tested |
 | SF3000HD (no HDMI) | `sf3000hd-nohdmi` | 960x540, rotated | not tested |
@@ -42,7 +42,8 @@ If it does not boot or something is wrong, please open an issue with:
 Format a card as FAT32 (MBR, one partition), copy the contents of `<device>.zip`
 to it, put games in `/roms` and OpenDingux `.opk` files in `/apps`.
 
-FN+START quits the running app, FN+SELECT+START (2 s) powers off.
+Quit the running app: FN+START, or hold SELECT+START for 2 s.
+Power off: hold FN+SELECT+START or L+R+SELECT+START for 2 s.
 Settings are in `/opendingux-hc/config.txt`, logs in `/opendingux-hc/log/`.
 GMenu2X → settings → HC Diagnostics tests screen, buttons and audio.
 

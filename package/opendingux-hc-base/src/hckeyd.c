@@ -5,8 +5,9 @@
  * cubevol daemon (SysV shm keyed by ftok("/tmp/joy_key", 'a')), so the
  * OpenDingux power-switch daemon cannot see them.  This replaces it:
  *
- *   FN + START            terminate the running application (back to GMenu2X)
- *   FN + SELECT + START   (held 2 s) power off
+ *   FN + START                 terminate the running application
+ *   SELECT + START (held 2 s)  terminate the running application (no FN key)
+ *   FN + SELECT + START or L + R + SELECT + START (held 2 s)  power off
  *
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
@@ -22,7 +23,10 @@
 
 #define KEY_SELECT 0x00000001u
 #define KEY_START  0x00000008u
+#define KEY_L      0x00000400u
+#define KEY_R      0x00000800u
 #define KEY_FN     0x00010000u
+#define HOLD_MS    2000
 
 #define PIDFILE "/var/run/opendingux-hc/frontend.pid"
 
@@ -73,11 +77,28 @@ static void kill_frontend(void)
         kill(pid, SIGKILL);
 }
 
+/* Fires once when all bits of combo have been held for HOLD_MS. */
+struct hold { long since; int fired; };
+static int held(struct hold *h, uint32_t keys, uint32_t combo)
+{
+    if ((keys & combo) != combo) {
+        h->since = 0;
+        h->fired = 0;
+        return 0;
+    }
+    if (!h->since)
+        h->since = now_ms();
+    if (h->fired || now_ms() - h->since < HOLD_MS)
+        return 0;
+    h->fired = 1;
+    return 1;
+}
+
 int main(void)
 {
     const volatile uint32_t *keys = NULL;
     uint32_t prev = 0;
-    long combo_since = 0;
+    struct hold off_fn = {0, 0}, off_lr = {0, 0}, quit = {0, 0};
 
     signal(SIGCHLD, SIG_IGN);
     for (;;) {
@@ -92,17 +113,15 @@ int main(void)
         }
         k = *keys;
 
-        if ((k & (KEY_FN | KEY_SELECT | KEY_START)) == (KEY_FN | KEY_SELECT | KEY_START)) {
-            if (!combo_since)
-                combo_since = now_ms();
-            else if (now_ms() - combo_since > 2000) {
-                execl("/usr/bin/odhc-poweroff", "odhc-poweroff", (char *)NULL);
-                combo_since = 0;
-            }
-        } else {
-            combo_since = 0;
-            if ((k & KEY_FN) && (k & KEY_START) && !(prev & KEY_START) && !(k & KEY_SELECT))
-                kill_frontend();
+        if (held(&off_fn, k, KEY_FN | KEY_SELECT | KEY_START) ||
+            held(&off_lr, k, KEY_L | KEY_R | KEY_SELECT | KEY_START)) {
+            execl("/usr/bin/odhc-poweroff", "odhc-poweroff", (char *)NULL);
+        } else if ((k & KEY_FN) && (k & KEY_START) && !(prev & KEY_START) && !(k & KEY_SELECT)) {
+            kill_frontend();
+        } else if (k & (KEY_FN | KEY_L | KEY_R)) {
+            quit.since = 0;  /* part of another combo */
+        } else if (held(&quit, k, KEY_SELECT | KEY_START)) {
+            kill_frontend();
         }
         prev = k;
         usleep(30000);

@@ -15,7 +15,7 @@
  *
  * Environment overrides:
  *   HCFB_DEVICE   framebuffer node (default /dev/fb0)
- *   HCFB_ROTATE   0/90/180/270 (default: /proc/device-tree/hcrtos/rotate)
+ *   HCFB_ROTATE   0/90/180/270 clockwise (default: 360 - device tree rotate)
  *   HCFB_PANEL    WxH physical panel scan size (default: device tree timing)
  *   HCFB_SCALE    aspect | integer | fullscreen (default aspect)
  *   HCFB_SCALER   sw | hw (default sw)
@@ -142,8 +142,11 @@ HCFB_FN void hcfb__probe_panel(hcfb_t *fb, int *pw, int *ph)
     snprintf(path, sizeof(path), "%sv-active-len", timing);
     if (hcfb__dt_u32(path, &v) == 0)
         h = v;
+    /* The device tree gives the panel mounting (270 on SF3000-class units);
+     * the frame has to be turned the other way: those units present their
+     * portrait framebuffer clockwise (TreeFrogUI, validated on hardware). */
     if (hcfb__dt_u32("/proc/device-tree/hcrtos/rotate/rotate", &v) == 0)
-        fb->rotate = (int)v;
+        fb->rotate = (int)((360 - v % 360) % 360);
 
     env = getenv("HCFB_PANEL");
     if (env) {

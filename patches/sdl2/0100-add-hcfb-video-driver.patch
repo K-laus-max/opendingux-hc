@@ -2,7 +2,7 @@ Add the hcfb video driver for HiChip HC16xx handhelds (OpenDingux-HC).
 
 diff -ruN a/configure.ac b/configure.ac
 --- a/configure.ac	2026-10-31 07:03:20.214318118 +0900
-+++ b/configure.ac	2026-10-31 19:52:59.394324904 +0900
++++ b/configure.ac	2026-10-31 21:24:12.160883304 +0900
 @@ -2435,6 +2435,20 @@
      fi
  }
@@ -34,7 +34,7 @@ diff -ruN a/configure.ac b/configure.ac
          CheckDiskAudio
 diff -ruN a/include/SDL_config.h.in b/include/SDL_config.h.in
 --- a/include/SDL_config.h.in	2026-10-31 07:03:20.214987153 +0900
-+++ b/include/SDL_config.h.in	2026-10-31 19:52:59.394561259 +0900
++++ b/include/SDL_config.h.in	2026-10-31 21:24:12.161106749 +0900
 @@ -386,6 +386,7 @@
  #undef SDL_VIDEO_DRIVER_X11
  #undef SDL_VIDEO_DRIVER_RPI
@@ -45,7 +45,7 @@ diff -ruN a/include/SDL_config.h.in b/include/SDL_config.h.in
  #undef SDL_VIDEO_DRIVER_ANDROID
 diff -ruN a/src/video/SDL_sysvideo.h b/src/video/SDL_sysvideo.h
 --- a/src/video/SDL_sysvideo.h	2026-10-31 07:03:20.147333585 +0900
-+++ b/src/video/SDL_sysvideo.h	2026-10-31 19:52:59.394714807 +0900
++++ b/src/video/SDL_sysvideo.h	2026-10-31 21:24:12.161260642 +0900
 @@ -471,6 +471,7 @@
  extern VideoBootStrap RPI_bootstrap;
  extern VideoBootStrap KMSDRM_bootstrap;
@@ -56,7 +56,7 @@ diff -ruN a/src/video/SDL_sysvideo.h b/src/video/SDL_sysvideo.h
  extern VideoBootStrap Wayland_bootstrap;
 diff -ruN a/src/video/SDL_video.c b/src/video/SDL_video.c
 --- a/src/video/SDL_video.c	2026-10-31 07:03:20.146728314 +0900
-+++ b/src/video/SDL_video.c	2026-10-31 19:52:59.395083174 +0900
++++ b/src/video/SDL_video.c	2026-10-31 21:24:12.161630561 +0900
 @@ -65,6 +65,9 @@
  
  /* Available video drivers */
@@ -69,7 +69,7 @@ diff -ruN a/src/video/SDL_video.c b/src/video/SDL_video.c
  #endif
 diff -ruN a/src/video/hcfb/SDL_hcfbvideo.c b/src/video/hcfb/SDL_hcfbvideo.c
 --- a/src/video/hcfb/SDL_hcfbvideo.c	1970-01-01 09:00:00.000000000 +0900
-+++ b/src/video/hcfb/SDL_hcfbvideo.c	2026-10-31 19:52:59.392933877 +0900
++++ b/src/video/hcfb/SDL_hcfbvideo.c	2026-10-31 21:24:12.159482363 +0900
 @@ -0,0 +1,277 @@
 +/*
 +  Simple DirectMedia Layer
@@ -350,8 +350,8 @@ diff -ruN a/src/video/hcfb/SDL_hcfbvideo.c b/src/video/hcfb/SDL_hcfbvideo.c
 +#endif /* SDL_VIDEO_DRIVER_HCFB */
 diff -ruN a/src/video/hcfb/hcfb_common.h b/src/video/hcfb/hcfb_common.h
 --- a/src/video/hcfb/hcfb_common.h	1970-01-01 09:00:00.000000000 +0900
-+++ b/src/video/hcfb/hcfb_common.h	2026-10-31 19:52:59.392770251 +0900
-@@ -0,0 +1,625 @@
++++ b/src/video/hcfb/hcfb_common.h	2026-10-31 21:24:12.159304975 +0900
+@@ -0,0 +1,628 @@
 +/*
 + * hcfb_common.h - shared display/input backend for HiChip HC16xx handhelds
 + * (R36S V2.6(0712), R36SX, R36HD, GB350, SF3000/SF3100/SF3500 family).
@@ -369,7 +369,7 @@ diff -ruN a/src/video/hcfb/hcfb_common.h b/src/video/hcfb/hcfb_common.h
 + *
 + * Environment overrides:
 + *   HCFB_DEVICE   framebuffer node (default /dev/fb0)
-+ *   HCFB_ROTATE   0/90/180/270 (default: /proc/device-tree/hcrtos/rotate)
++ *   HCFB_ROTATE   0/90/180/270 clockwise (default: 360 - device tree rotate)
 + *   HCFB_PANEL    WxH physical panel scan size (default: device tree timing)
 + *   HCFB_SCALE    aspect | integer | fullscreen (default aspect)
 + *   HCFB_SCALER   sw | hw (default sw)
@@ -496,8 +496,11 @@ diff -ruN a/src/video/hcfb/hcfb_common.h b/src/video/hcfb/hcfb_common.h
 +    snprintf(path, sizeof(path), "%sv-active-len", timing);
 +    if (hcfb__dt_u32(path, &v) == 0)
 +        h = v;
++    /* The device tree gives the panel mounting (270 on SF3000-class units);
++     * the frame has to be turned the other way: those units present their
++     * portrait framebuffer clockwise (TreeFrogUI, validated on hardware). */
 +    if (hcfb__dt_u32("/proc/device-tree/hcrtos/rotate/rotate", &v) == 0)
-+        fb->rotate = (int)v;
++        fb->rotate = (int)((360 - v % 360) % 360);
 +
 +    env = getenv("HCFB_PANEL");
 +    if (env) {
