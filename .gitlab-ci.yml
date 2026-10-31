@@ -14,6 +14,7 @@ build:
     RUNNER_SCRIPT_TIMEOUT: 23h30m
     FORCE_UNSAFE_CONFIGURE: "1"
     DEBIAN_FRONTEND: noninteractive
+    LANG: en_US.UTF-8
   cache:
     key: build
     when: always
@@ -26,10 +27,15 @@ build:
       build-essential gcc-multilib g++-multilib bc bison flex rsync cpio unzip file wget curl
       ca-certificates git python3 python3-setuptools libncurses-dev perl patch xz-utils zstd
       squashfs-tools gettext texinfo libssl-dev mercurial subversion zip device-tree-compiler cmake
-      > /dev/null
+      locales > /dev/null
+    - sed -i 's/# en_US.UTF-8/en_US.UTF-8/' /etc/locale.gen && locale-gen > /dev/null
     - git config --global --add safe.directory '*'
   script:
-    - ./build.sh
+    # The full log is far beyond GitLab's trace limit: show package steps only,
+    # the tail on failure, and keep the whole log as an artifact.
+    - set -o pipefail
+    - ./build.sh 2>&1 | tee build.log | grep --line-buffered -E '^>>>|^[a-z0-9-]+ +[A-Z]|MB for Linux' ||
+      { tail -n 300 build.log; gzip -9 build.log; exit 1; }
     - ls -l output/images/*.zip
     - |
       if [ -n "$CI_COMMIT_TAG" ]; then TAG=$CI_COMMIT_TAG
@@ -45,7 +51,8 @@ build:
         done
       fi
   artifacts:
-    paths: [release-links.txt]
+    when: always
+    paths: [release-links.txt, build.log.gz]
     reports:
       dotenv: release.env
     expire_in: 1 week
