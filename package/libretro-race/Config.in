@@ -1,0 +1,6 @@
+config BR2_PACKAGE_LIBRETRO_RACE
+	bool "libretro-race"
+	depends on BR2_INSTALL_LIBSTDCPP
+	select BR2_PACKAGE_LIBRETRO_CORE_INFO
+	help
+	  race libretro core (https://github.com/libretro/RACE).

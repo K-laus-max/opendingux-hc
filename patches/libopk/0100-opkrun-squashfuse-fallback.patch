@@ -1,0 +1,106 @@
+--- a/opkrun.c	2026-10-31 07:16:52.671290457 +0900
++++ b/opkrun.c	2026-10-31 07:16:52.694799024 +0900
+@@ -283,6 +283,37 @@
+ 	return loopfd;
+ }
+ 
++static bool squashfs_in_kernel(void)
++{
++	char line[128];
++	bool found = false;
++	FILE *f = fopen("/proc/filesystems", "r");
++	if (!f)
++		return true;
++	while (fgets(line, sizeof(line), f))
++		if (strstr(line, "squashfs"))
++			found = true;
++	fclose(f);
++	return found;
++}
++
++static int squashfuse_mount(const char *file)
++{
++	int status;
++	pid_t pid = fork();
++	if (pid < 0)
++		return -1;
++	if (!pid) {
++		execlp("squashfuse", "squashfuse", "-o", "allow_other,ro",
++		       file, OPK_MOUNTPOINT, (char *)NULL);
++		_exit(127);
++	}
++	/* squashfuse daemonizes once the mount is live. */
++	if (waitpid(pid, &status, 0) < 0 || !WIFEXITED(status) || WEXITSTATUS(status))
++		return -1;
++	return 0;
++}
++
+ int main(int argc, char **argv)
+ {
+ 	if (argc < 2) {
+@@ -379,23 +410,35 @@
+ 	umount(OPK_MOUNTPOINT);
+ 	mkdir(OPK_MOUNTPOINT, 0755);
+ 
+-	int devnr = logetfree();
+-	if (devnr < 0)
+-		return devnr;
+-
+-	char loop_dev[9 + 10 + 1];
+-	sprintf(loop_dev, "/dev/loop%i", devnr);
+-
+-	int loopfd = losetup(loop_dev, opk_name);
+-	if (loopfd < 0) {
+-		perror("Failed to losetup");
+-		return loopfd;
+-	}
+-
+-	ret = mount(loop_dev, OPK_MOUNTPOINT, "squashfs", MS_NODEV | MS_NOSUID | MS_RDONLY, 0);
+-	if (ret < 0) {
+-		perror("Unable to mount OPK");
+-		return EXIT_FAILURE;
++	int loopfd = -1;
++	bool fuse_mounted = false;
++
++	if (!squashfs_in_kernel()) {
++		/* HCDingux: the HiChip vendor kernel has FUSE but no squashfs. */
++		if (squashfuse_mount(opk_name) < 0) {
++			fprintf(stderr, "Unable to mount OPK with squashfuse\n");
++			return EXIT_FAILURE;
++		}
++		fuse_mounted = true;
++	} else {
++		int devnr = logetfree();
++		if (devnr < 0)
++			return devnr;
++
++		char loop_dev[9 + 10 + 1];
++		sprintf(loop_dev, "/dev/loop%i", devnr);
++
++		loopfd = losetup(loop_dev, opk_name);
++		if (loopfd < 0) {
++			perror("Failed to losetup");
++			return loopfd;
++		}
++
++		ret = mount(loop_dev, OPK_MOUNTPOINT, "squashfs", MS_NODEV | MS_NOSUID | MS_RDONLY, 0);
++		if (ret < 0) {
++			perror("Unable to mount OPK");
++			return EXIT_FAILURE;
++		}
+ 	}
+ 
+ 	chdir(OPK_MOUNTPOINT);
+@@ -429,8 +472,10 @@
+ 	umount(OPK_MOUNTPOINT);
+ 	rmdir(OPK_MOUNTPOINT);
+ 
+-	ioctl(loopfd, LOOP_CLR_FD, (void *)0);
+-	close(loopfd);
++	if (!fuse_mounted) {
++		ioctl(loopfd, LOOP_CLR_FD, (void *)0);
++		close(loopfd);
++	}
+ 
+ 	for (char **ptr = args; *ptr; ptr++)
+ 		free(*ptr);

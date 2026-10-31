@@ -1,0 +1,48 @@
+name: build
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    container: debian:12
+    timeout-minutes: 360
+    steps:
+      - name: Install build dependencies
+        run: |
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+            build-essential gcc-multilib g++-multilib bc bison flex rsync cpio unzip file wget curl \
+            ca-certificates git python3 python3-setuptools libncurses-dev perl patch xz-utils zstd \
+            squashfs-tools gettext texinfo libssl-dev mercurial subversion mtools dosfstools e2fsprogs \
+            zip fdisk
+          git config --global --add safe.directory '*'
+
+      - uses: actions/checkout@v4
+
+      - uses: actions/cache@v4
+        with:
+          path: dl
+          key: dl-${{ hashFiles('configs/hcdingux_defconfig', 'package/**/*.mk') }}
+          restore-keys: dl-
+
+      - name: Build
+        env:
+          FORCE_UNSAFE_CONFIGURE: 1
+        run: ./build.sh --no-img
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hcdingux-sdcard
+          path: output/images/*.zip
+
+      - name: Release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: output/images/*.zip

@@ -1,0 +1,8 @@
+menu "HCDingux (HiChip HC16xx) packages"
+	source "$BR2_EXTERNAL_HCDINGUX_PATH/package/alsa-plugin-hcauddec/Config.in"
+	source "$BR2_EXTERNAL_HCDINGUX_PATH/package/squashfuse/Config.in"
+	source "$BR2_EXTERNAL_HCDINGUX_PATH/package/hcdingux-base/Config.in"
+	source "$BR2_EXTERNAL_HCDINGUX_PATH/package/retroarch-dingux/Config.in"
+	source "$BR2_EXTERNAL_HCDINGUX_PATH/package/libretro-pcsx-rearmed/Config.in"
+	source "$BR2_EXTERNAL_HCDINGUX_PATH/package/Config.in.cores"
+endmenu

@@ -1,0 +1,4 @@
+title=Reboot
+description=Restart the console
+icon=skin:icons/exit.png
+exec=/usr/bin/hcd-reboot

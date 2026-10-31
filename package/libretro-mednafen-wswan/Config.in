@@ -1,0 +1,6 @@
+config BR2_PACKAGE_LIBRETRO_MEDNAFEN_WSWAN
+	bool "libretro-mednafen-wswan"
+	depends on BR2_INSTALL_LIBSTDCPP
+	select BR2_PACKAGE_LIBRETRO_CORE_INFO
+	help
+	  mednafen_wswan libretro core (https://github.com/libretro/beetle-wswan-libretro).

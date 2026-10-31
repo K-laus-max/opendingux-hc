@@ -1,0 +1,6 @@
+config BR2_PACKAGE_LIBRETRO_FBALPHA2012_NEOGEO
+	bool "libretro-fbalpha2012-neogeo"
+	depends on BR2_INSTALL_LIBSTDCPP
+	select BR2_PACKAGE_LIBRETRO_CORE_INFO
+	help
+	  fbalpha2012_neogeo libretro core (https://github.com/libretro/fbalpha2012_neogeo).

@@ -1,0 +1,62 @@
+# HCDingux
+
+OpenDingux userland for HiChip HC16xx (HCSEMI E3100/C3100, MIPS 74Kc) handhelds
+such as the R36S V2.6(0712) clone, running on the stock kernel from the SD card.
+Ships GMenu2X and RetroArch with libretro cores built for plain MIPS32r2.
+
+This project is developed with [Claude](https://claude.ai) (Anthropic) via Claude Code:
+the research, code and documentation are written by Claude under the maintainer's direction.
+
+## Devices
+
+None of the images has been tested on real hardware yet. The userland
+(GMenu2X, RetroArch, cores) is only verified under QEMU with a 74Kf CPU.
+
+| Device | Image | Panel | Hardware test |
+|---|---|---|---|
+| R36S V2.6(0712) / R36SX v2.6 | `r36s-v26` | 640x480 | not tested |
+| GB350 | `gb350` | 640x480 | not tested |
+| SF3000 | `sf3000` | 854x480, rotated | not tested |
+| SF3000HD (no HDMI) | `sf3000hd-nohdmi` | 960x540, rotated | not tested |
+| SF3500 | `sf3500` | 960x540, rotated | not tested |
+| R36SX v2.7 / R36HD | `r36sx-v27-r36hd` | 640x480 | not tested, experimental (encrypted stock kernel, boots the v2.6 boot files) |
+| SF3000 HD | `sf3000-hd` | 854x480, rotated | not tested, experimental (SF3500 kernel) |
+| SF3100 | `sf3100` | 854x480, rotated | not tested, experimental (SF3500 kernel) |
+
+## Install
+
+Format a card as FAT32 (MBR, one partition), copy the contents of `<device>.zip`
+to it, put games in `/roms` and OpenDingux `.opk` files in `/apps`.
+
+FN+START quits the running app, FN+SELECT+START (2 s) powers off.
+Settings are in `/hcdingux/config.txt`, logs in `/hcdingux/log/`.
+GMenu2X → settings → HC Diagnostics tests screen, buttons and audio.
+
+Prebuilt OpenDingux binaries (OD toolchain since 2022) use Ingenic XBurst-only
+instructions and do not run on these CPUs.
+
+## Build
+
+```sh
+docker build -t hcdingux-build --build-arg UID=$(id -u) --build-arg GID=$(id -g) docker/
+docker run --rm -v $PWD:/src -w /src hcdingux-build ./build.sh   # output/images/
+```
+
+`vendor/<device>/` holds the stock boot files (kernel, DTB, AVP firmware, logo),
+the kernel's initramfs `/etc` and the `cubevol` daemon, extracted from stock
+backups with `tools/extract_vendor.py`. They belong to their respective owners.
+
+## Acknowledgements
+
+- [OpenDingux](https://github.com/OpenDingux) and [Buildroot](https://buildroot.org)
+- [RetroArch](https://github.com/libretro/RetroArch) and the [libretro](https://github.com/libretro) core authors
+- [SDL](https://www.libsdl.org), [squashfuse](https://github.com/vasi/squashfuse)
+- [Witali/r36sx_disasm](https://github.com/Witali/r36sx_disasm) – audio, input and bootloader analysis
+- [tzubertowski/TreeFrogUI](https://github.com/tzubertowski/TreeFrogUI) – pcsx_rearmed lightrec fixes for this SoC, stock backups ([H.OS_stock_backup](https://github.com/tzubertowski/H.OS_stock_backup))
+- [josepilas/LilSmokeOS](https://github.com/josepilas/LilSmokeOS), [ozkaoz/r36sx-hclinux](https://github.com/ozkaoz/r36sx-hclinux), [goph-R/SF3000-RE](https://github.com/goph-R/SF3000-RE)
+- [handhelds.wiki R36S Clones](https://handhelds.wiki/R36S_Clones)
+
+## License
+
+Code written for this project: SDL drivers under the license of the SDL version
+they patch (LGPL-2.1+ / Zlib), the ALSA plugin LGPL-2.1+, everything else GPL-2.0+.

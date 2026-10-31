@@ -1,0 +1,5 @@
+#!/bin/sh
+# Power off through the vendor init so its shutdown hooks (rcK) run.
+echo poweroff > /var/run/hcdingux/power
+sync
+kill -USR2 1

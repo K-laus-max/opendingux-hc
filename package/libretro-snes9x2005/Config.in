@@ -1,0 +1,6 @@
+config BR2_PACKAGE_LIBRETRO_SNES9X2005
+	bool "libretro-snes9x2005"
+	depends on BR2_INSTALL_LIBSTDCPP
+	select BR2_PACKAGE_LIBRETRO_CORE_INFO
+	help
+	  snes9x2005 libretro core (https://github.com/libretro/snes9x2005).

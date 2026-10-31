@@ -1,0 +1,4 @@
+title=HC Diagnostics
+description=Screen, buttons and audio test (A next, X tone, B quit)
+icon=skin:icons/configure.png
+exec=/usr/bin/hcd-diag

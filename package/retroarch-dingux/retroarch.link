@@ -1,0 +1,4 @@
+title=RetroArch
+description=Libretro frontend (emulators)
+icon=skin:icons/emulator.png
+exec=/usr/bin/retroarch

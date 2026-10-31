@@ -1,0 +1,14 @@
+config BR2_PACKAGE_SQUASHFUSE
+	bool "squashfuse"
+	depends on BR2_TOOLCHAIN_HAS_THREADS # libfuse
+	depends on BR2_USE_MMU # libfuse
+	select BR2_PACKAGE_LIBFUSE
+	select BR2_PACKAGE_ZLIB
+	select BR2_PACKAGE_XZ
+	select BR2_PACKAGE_LZO
+	select BR2_PACKAGE_ZSTD
+	help
+	  FUSE filesystem to mount squashfs archives (used to run OPKs
+	  on kernels without squashfs support).
+
+	  https://github.com/vasi/squashfuse
