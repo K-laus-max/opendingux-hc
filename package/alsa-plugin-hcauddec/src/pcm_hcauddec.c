@@ -29,6 +29,7 @@
 
 #define AUDDEC_INIT        0x82780301ul
 #define AUDDEC_START       0x20000304ul
+#define AUDDEC_CHECK_EOS   _IOR(3, 8, int)
 #define AUDDEC_CONFIG_SIZE 0x278
 #define CODEC_PCM_S16LE    0x10000u
 
@@ -182,9 +183,29 @@ static int hc_prepare(snd_pcm_ioplug_t *io)
     return hc_open_device(hc);
 }
 
+/*
+ * Everything written is queued in the decoder (several seconds fit), so
+ * wait for it to be played before the stream is closed: closing releases
+ * the decoder and drops what is still queued.  Same as pcm_decode_eos().
+ */
 static int hc_drain(snd_pcm_ioplug_t *io)
 {
-    (void)io;
+    snd_pcm_hcauddec_t *hc = io->private_data;
+    struct av_packet_header hdr;
+    int i, eos = 0;
+
+    if (hc->fd < 0)
+        return 0;
+    memset(&hdr, 0, sizeof(hdr));
+    hdr.size_and_flag = 0x80000000u; /* EOS packet */
+    if (write_record(hc->fd, &hdr, sizeof(hdr)) < 0)
+        return 0;
+    for (i = 0; i < 200 && !eos; i++) { /* up to 10 s */
+        if (ioctl(hc->fd, AUDDEC_CHECK_EOS, &eos) < 0)
+            break;
+        if (!eos)
+            usleep(50000);
+    }
     return 0;
 }
 
