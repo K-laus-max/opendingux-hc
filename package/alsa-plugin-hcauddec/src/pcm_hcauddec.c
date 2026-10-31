@@ -2,9 +2,10 @@
  * ALSA external PCM plugin for the HiChip HC16xx audio decoder (/dev/auddec).
  *
  * The vendor kernel has no ALSA driver: PCM goes to the AVP co-processor via
- * /dev/auddec.  The stream is configured with a 632-byte AUDDEC_INIT block,
- * started with AUDDEC_START, then fed with AvPktHd(16 bytes) + PCM packets.
- * Protocol from Witali/r36sx_disasm homebrew/common/native_audio.h.
+ * /dev/auddec.  The stream is configured with a 632-byte AUDDEC_INIT block
+ * (struct audio_config of the HCRTOS SDK, Dec-2025 layout), started with
+ * AUDDEC_START, then fed with AvPktHd(16 bytes) + PCM packets.  The config
+ * values mirror pcm_decoder_init() in the stock driver.so.
  *
  *   pcm.hcauddec { type hcauddec  device "/dev/auddec" }
  *
@@ -15,6 +16,7 @@
  */
 #include <errno.h>
 #include <fcntl.h>
+#include <poll.h>
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
@@ -42,8 +44,8 @@ typedef struct {
     snd_pcm_ioplug_t io;
     char *device;
     int fd;
+    int poll_pipe[2];           /* always-writable fd for ALSA's poll loop */
     unsigned rate;
-    snd_pcm_uframes_t hw_ptr;   /* frames consumed, modulo boundary */
     uint8_t *packet;            /* header + PCM scratch */
     size_t packet_cap;
 } snd_pcm_hcauddec_t;
@@ -66,12 +68,14 @@ static int hc_open_device(snd_pcm_hcauddec_t *hc)
     if (hc->fd < 0)
         return -errno;
     memset(cfg, 0, sizeof(cfg));
-    cfg[1] = 0;  /* AVSYNC_TYPE_FREERUN */
-    cfg[2] = 16; /* bits per coded sample */
-    cfg[3] = 2;  /* channels */
-    put_u32(cfg + 4, CODEC_PCM_S16LE);
-    put_u32(cfg + 12, hc->rate);
-    put_u32(cfg + 20, 4); /* block align: 16-bit stereo */
+    cfg[2] = 16;                        /* bits_per_coded_sample */
+    cfg[3] = 2;                         /* channels */
+    put_u32(cfg + 4, CODEC_PCM_S16LE);  /* codec_id */
+    put_u32(cfg + 12, hc->rate);        /* sample_rate */
+    put_u32(cfg + 24, 1);               /* snd_devs: I2S output */
+    put_u32(cfg + 28, 100);             /* audio_flush_thres */
+    put_u32(cfg + 576, 0);              /* buffering_start */
+    put_u32(cfg + 580, 100);            /* buffering_end */
     if (ioctl(hc->fd, AUDDEC_INIT, cfg) < 0 || ioctl(hc->fd, AUDDEC_START, 0) < 0) {
         int err = -errno;
         close(hc->fd);
@@ -140,15 +144,15 @@ static snd_pcm_sframes_t hc_transfer(snd_pcm_ioplug_t *io, const snd_pcm_channel
     err = write_all(hc->fd, hc->packet, bytes + sizeof(hdr));
     if (err < 0)
         return err;
-    hc->hw_ptr = (hc->hw_ptr + size) % io->buffer_size;
     return (snd_pcm_sframes_t)size;
 }
 
 static snd_pcm_sframes_t hc_pointer(snd_pcm_ioplug_t *io)
 {
-    snd_pcm_hcauddec_t *hc = io->private_data;
-    /* Writes are synchronous: everything handed to us is already queued. */
-    return (snd_pcm_sframes_t)hc->hw_ptr;
+    /* Writes are synchronous: everything handed to us is already queued by
+     * the decoder.  With BOUNDARY_WA the pointer is unwrapped, so reporting
+     * appl_ptr never looks like "no progress" after a whole buffer. */
+    return (snd_pcm_sframes_t)io->appl_ptr;
 }
 
 static int hc_start(snd_pcm_ioplug_t *io)
@@ -166,7 +170,6 @@ static int hc_stop(snd_pcm_ioplug_t *io)
 static int hc_prepare(snd_pcm_ioplug_t *io)
 {
     snd_pcm_hcauddec_t *hc = io->private_data;
-    hc->hw_ptr = 0;
     return hc_open_device(hc);
 }
 
@@ -180,6 +183,10 @@ static int hc_close(snd_pcm_ioplug_t *io)
 {
     snd_pcm_hcauddec_t *hc = io->private_data;
     hc_close_device(hc);
+    if (hc->poll_pipe[0] >= 0) {
+        close(hc->poll_pipe[0]);
+        close(hc->poll_pipe[1]);
+    }
     free(hc->packet);
     free(hc->device);
     free(hc);
@@ -254,6 +261,7 @@ SND_PCM_PLUGIN_DEFINE_FUNC(hcauddec)
     if (!hc)
         return -ENOMEM;
     hc->fd = -1;
+    hc->poll_pipe[0] = hc->poll_pipe[1] = -1;
     hc->rate = (unsigned)rate;
     hc->device = strdup(device);
     if (!hc->device) {
@@ -265,6 +273,18 @@ SND_PCM_PLUGIN_DEFINE_FUNC(hcauddec)
     hc->io.callback = &hc_callback;
     hc->io.private_data = hc;
     hc->io.mmap_rw = 0;
+    hc->io.flags = SND_PCM_IOPLUG_FLAG_BOUNDARY_WA;
+    /* Writes are synchronous, so the device is always "ready"; without a
+     * poll fd alsa-lib would poll fd 0 and block forever in waits/drain. */
+    if (pipe(hc->poll_pipe) < 0) {
+        free(hc->device);
+        free(hc);
+        return -errno;
+    }
+    fcntl(hc->poll_pipe[0], F_SETFD, FD_CLOEXEC);
+    fcntl(hc->poll_pipe[1], F_SETFD, FD_CLOEXEC);
+    hc->io.poll_fd = hc->poll_pipe[1];
+    hc->io.poll_events = POLLOUT;
 
     err = snd_pcm_ioplug_create(&hc->io, name, stream, mode);
     if (err < 0) {

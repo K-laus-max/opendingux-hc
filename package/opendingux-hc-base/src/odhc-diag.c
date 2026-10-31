@@ -50,25 +50,36 @@ static void card(uint16_t *px, int w, int h, uint32_t keys, int screen)
 static void tone(FILE *log)
 {
     snd_pcm_t *pcm;
-    int16_t buf[44100 * 2];
+    static int16_t buf[44100 * 2];
+    snd_pcm_sframes_t n;
     int i, err;
 
     for (i = 0; i < 44100; i++)
         buf[2 * i] = buf[2 * i + 1] = (int16_t)(8000 * sin(i * 2 * M_PI * 440 / 44100));
+    /* Log every step: a hang in the audio path must still leave a trace. */
+    fprintf(log, "audio: open\n");
+    fflush(log);
     if ((err = snd_pcm_open(&pcm, "default", SND_PCM_STREAM_PLAYBACK, 0)) < 0) {
         fprintf(log, "audio: open failed: %s\n", snd_strerror(err));
         return;
     }
+    fprintf(log, "audio: set_params\n");
+    fflush(log);
     if ((err = snd_pcm_set_params(pcm, SND_PCM_FORMAT_S16_LE, SND_PCM_ACCESS_RW_INTERLEAVED,
                                   2, 44100, 1, 100000)) < 0) {
         fprintf(log, "audio: set_params failed: %s\n", snd_strerror(err));
         snd_pcm_close(pcm);
         return;
     }
-    err = (int)snd_pcm_writei(pcm, buf, 44100);
-    fprintf(log, "audio: wrote %d frames\n", err);
+    fprintf(log, "audio: writei\n");
+    fflush(log);
+    n = snd_pcm_writei(pcm, buf, 44100);
+    fprintf(log, "audio: wrote %ld frames%s%s\n", (long)n, n < 0 ? ": " : "",
+            n < 0 ? snd_strerror((int)n) : "");
+    fflush(log);
     snd_pcm_drain(pcm);
     snd_pcm_close(pcm);
+    fprintf(log, "audio: done\n");
 }
 
 static void dump_fb(FILE *log, const char *what, hcfb_t *fb)
