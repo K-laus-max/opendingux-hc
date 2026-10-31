@@ -112,8 +112,6 @@ MIRROR = {
 
 # Extra build steps that live in CI before_script hooks, and local tweaks.
 SPECIAL = {
-    # -fipa-pta (OpenDingux default) makes the ChaiScript bindings take hours.
-    "chailove": dict(ccx=" -fno-ipa-pta"),
     # its gcw0 target strips with a hard-coded /opt/gcw0-toolchain path
     # bundled Lua expects AR to include the operation ("ar rcu")
     "lutro": dict(margs=' AR="$(TARGET_AR) rcu" RANLIB="$(TARGET_RANLIB)"'),
@@ -186,7 +184,7 @@ LIBRETRO_{VAR}_DEPENDENCIES = libretro-core-info
 
 define LIBRETRO_{VAR}_BUILD_CMDS
 	$(TARGET_MAKE_ENV) {env}$(MAKE) -C $(@D)/{path} -f {makefile} platform=gcw0 \\
-		CC="$(TARGET_CC){ccx}" CXX="$(TARGET_CXX){ccx}" AR="$(TARGET_AR)"{args}
+		CC="$(TARGET_CC) $(LIBRETRO_CORE_CFLAGS)" CXX="$(TARGET_CXX) $(LIBRETRO_CORE_CFLAGS)" AR="$(TARGET_AR)"{args}
 endef
 
 define LIBRETRO_{VAR}_INSTALL_TARGET_CMDS
@@ -215,8 +213,8 @@ define LIBRETRO_{VAR}_BUILD_CMDS
 	cd $(@D) && $(TARGET_MAKE_ENV) {env}$(BR2_CMAKE) {src} -Bbuild-odhc {args} \\
 		-DCMAKE_BUILD_TYPE=Release \\
 		-DCMAKE_TOOLCHAIN_FILE=$(HOST_DIR)/share/buildroot/toolchainfile.cmake \\
-		-DCMAKE_C_FLAGS="$(TARGET_CFLAGS) {cflags}" \\
-		-DCMAKE_CXX_FLAGS="$(TARGET_CXXFLAGS) {cxxflags}"{special}
+		-DCMAKE_C_FLAGS="$(TARGET_CFLAGS) $(LIBRETRO_CORE_CFLAGS) {cflags}" \\
+		-DCMAKE_CXX_FLAGS="$(TARGET_CXXFLAGS) $(LIBRETRO_CORE_CFLAGS) {cxxflags}"{special}
 	$(TARGET_MAKE_ENV) $(BR2_CMAKE) --build $(@D)/build-odhc --target {core}_libretro -- -j$(PARALLEL_JOBS)
 endef
 
@@ -282,7 +280,7 @@ def main():
             fmt = dict(name=name, VAR=var, sha=sha, url=MIRROR.get(url, url), core=core, env=env, args=args,
                        makefile=v.get("MAKEFILE", "Makefile"),
                        path=str(v.get("MAKEFILE_PATH", ".")).rstrip("/") or ".",
-                       ccx=SPECIAL.get(core, {}).get("ccx", ""))
+                       )
             fmt["args"] += SPECIAL.get(core, {}).get("margs", "")
             if "cmake" in tmpl:
                 sp = SPECIAL.get(core, {})

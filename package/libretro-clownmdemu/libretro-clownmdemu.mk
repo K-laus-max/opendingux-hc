@@ -15,8 +15,8 @@ define LIBRETRO_CLOWNMDEMU_BUILD_CMDS
 	cd $(@D) && $(TARGET_MAKE_ENV) $(BR2_CMAKE) . -Bbuild-odhc -DUNITY_BUILD=ON \
 		-DCMAKE_BUILD_TYPE=Release \
 		-DCMAKE_TOOLCHAIN_FILE=$(HOST_DIR)/share/buildroot/toolchainfile.cmake \
-		-DCMAKE_C_FLAGS="$(TARGET_CFLAGS) -fomit-frame-pointer -ffast-math" \
-		-DCMAKE_CXX_FLAGS="$(TARGET_CXXFLAGS) -fomit-frame-pointer -ffast-math"
+		-DCMAKE_C_FLAGS="$(TARGET_CFLAGS) $(LIBRETRO_CORE_CFLAGS) -fomit-frame-pointer -ffast-math" \
+		-DCMAKE_CXX_FLAGS="$(TARGET_CXXFLAGS) $(LIBRETRO_CORE_CFLAGS) -fomit-frame-pointer -ffast-math"
 	$(TARGET_MAKE_ENV) $(BR2_CMAKE) --build $(@D)/build-odhc --target clownmdemu_libretro -- -j$(PARALLEL_JOBS)
 endef
 

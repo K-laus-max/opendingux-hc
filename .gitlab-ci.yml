@@ -6,6 +6,7 @@ stages: [build, release]
 build:
   stage: build
   image: debian:12
+  interruptible: true
   # The first build on a small runner takes many hours; the script stops a bit
   # earlier than the job so the ccache is still saved for the next run.
   timeout: 24h

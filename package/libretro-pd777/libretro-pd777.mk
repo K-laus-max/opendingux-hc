@@ -13,7 +13,7 @@ LIBRETRO_PD777_DEPENDENCIES = libretro-core-info
 
 define LIBRETRO_PD777_BUILD_CMDS
 	$(TARGET_MAKE_ENV) $(MAKE) -C $(@D)/source/libretro -f Makefile.libretro platform=gcw0 \
-		CC="$(TARGET_CC)" CXX="$(TARGET_CXX)" AR="$(TARGET_AR)"
+		CC="$(TARGET_CC) $(LIBRETRO_CORE_CFLAGS)" CXX="$(TARGET_CXX) $(LIBRETRO_CORE_CFLAGS)" AR="$(TARGET_AR)"
 endef
 
 define LIBRETRO_PD777_INSTALL_TARGET_CMDS
