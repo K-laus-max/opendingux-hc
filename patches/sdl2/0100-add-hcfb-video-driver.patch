@@ -1,14 +1,14 @@
-Add the hcfb video driver for HiChip HC16xx handhelds (HCDingux).
+Add the hcfb video driver for HiChip HC16xx handhelds (OpenDingux-HC).
 
 diff -ruN a/configure.ac b/configure.ac
 --- a/configure.ac	2026-10-31 07:03:20.214318118 +0900
-+++ b/configure.ac	2026-10-31 12:23:21.600936927 +0900
++++ b/configure.ac	2026-10-31 17:21:42.476387682 +0900
 @@ -2435,6 +2435,20 @@
      fi
  }
  
 +
-+dnl HiChip HC16xx framebuffer (HCDingux)
++dnl HiChip HC16xx framebuffer (OpenDingux-HC)
 +CheckHCFB()
 +{
 +    AC_ARG_ENABLE(video-hcfb,
@@ -34,7 +34,7 @@ diff -ruN a/configure.ac b/configure.ac
          CheckDiskAudio
 diff -ruN a/include/SDL_config.h.in b/include/SDL_config.h.in
 --- a/include/SDL_config.h.in	2026-10-31 07:03:20.214987153 +0900
-+++ b/include/SDL_config.h.in	2026-10-31 12:23:21.601178397 +0900
++++ b/include/SDL_config.h.in	2026-10-31 17:21:42.476624012 +0900
 @@ -386,6 +386,7 @@
  #undef SDL_VIDEO_DRIVER_X11
  #undef SDL_VIDEO_DRIVER_RPI
@@ -45,7 +45,7 @@ diff -ruN a/include/SDL_config.h.in b/include/SDL_config.h.in
  #undef SDL_VIDEO_DRIVER_ANDROID
 diff -ruN a/src/video/SDL_sysvideo.h b/src/video/SDL_sysvideo.h
 --- a/src/video/SDL_sysvideo.h	2026-10-31 07:03:20.147333585 +0900
-+++ b/src/video/SDL_sysvideo.h	2026-10-31 12:23:21.601335010 +0900
++++ b/src/video/SDL_sysvideo.h	2026-10-31 17:21:42.476777647 +0900
 @@ -471,6 +471,7 @@
  extern VideoBootStrap RPI_bootstrap;
  extern VideoBootStrap KMSDRM_bootstrap;
@@ -56,7 +56,7 @@ diff -ruN a/src/video/SDL_sysvideo.h b/src/video/SDL_sysvideo.h
  extern VideoBootStrap Wayland_bootstrap;
 diff -ruN a/src/video/SDL_video.c b/src/video/SDL_video.c
 --- a/src/video/SDL_video.c	2026-10-31 07:03:20.146728314 +0900
-+++ b/src/video/SDL_video.c	2026-10-31 12:23:21.601718078 +0900
++++ b/src/video/SDL_video.c	2026-10-31 17:21:42.477140766 +0900
 @@ -65,6 +65,9 @@
  
  /* Available video drivers */
@@ -69,11 +69,11 @@ diff -ruN a/src/video/SDL_video.c b/src/video/SDL_video.c
  #endif
 diff -ruN a/src/video/hcfb/SDL_hcfbvideo.c b/src/video/hcfb/SDL_hcfbvideo.c
 --- a/src/video/hcfb/SDL_hcfbvideo.c	1970-01-01 09:00:00.000000000 +0900
-+++ b/src/video/hcfb/SDL_hcfbvideo.c	2026-10-31 12:23:21.599425797 +0900
++++ b/src/video/hcfb/SDL_hcfbvideo.c	2026-10-31 17:21:42.474952497 +0900
 @@ -0,0 +1,277 @@
 +/*
 +  Simple DirectMedia Layer
-+  hcfb video driver for HiChip HC16xx handhelds (HCDingux).
++  hcfb video driver for HiChip HC16xx handhelds (OpenDingux-HC).
 +
 +  Windows are backed by a system-memory framebuffer surface which is scaled
 +  (and rotated on portrait panels) into /dev/fb0 on every update.  Built-in
@@ -350,7 +350,7 @@ diff -ruN a/src/video/hcfb/SDL_hcfbvideo.c b/src/video/hcfb/SDL_hcfbvideo.c
 +#endif /* SDL_VIDEO_DRIVER_HCFB */
 diff -ruN a/src/video/hcfb/hcfb_common.h b/src/video/hcfb/hcfb_common.h
 --- a/src/video/hcfb/hcfb_common.h	1970-01-01 09:00:00.000000000 +0900
-+++ b/src/video/hcfb/hcfb_common.h	2026-10-31 12:23:21.599253521 +0900
++++ b/src/video/hcfb/hcfb_common.h	2026-10-31 17:21:42.474787002 +0900
 @@ -0,0 +1,558 @@
 +/*
 + * hcfb_common.h - shared display/input backend for HiChip HC16xx handhelds

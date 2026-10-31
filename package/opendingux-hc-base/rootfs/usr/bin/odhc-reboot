@@ -1,0 +1,5 @@
+#!/bin/sh
+# Reboot through the vendor init so its shutdown hooks (rcK) run.
+echo reboot > /var/run/opendingux-hc/power
+sync
+kill -TERM 1

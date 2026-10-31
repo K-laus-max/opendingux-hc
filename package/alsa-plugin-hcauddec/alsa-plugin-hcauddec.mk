@@ -4,7 +4,7 @@
 #
 ################################################################################
 
-ALSA_PLUGIN_HCAUDDEC_SITE = $(BR2_EXTERNAL_HCDINGUX_PATH)/package/alsa-plugin-hcauddec/src
+ALSA_PLUGIN_HCAUDDEC_SITE = $(BR2_EXTERNAL_OPENDINGUX_HC_PATH)/package/alsa-plugin-hcauddec/src
 ALSA_PLUGIN_HCAUDDEC_SITE_METHOD = local
 ALSA_PLUGIN_HCAUDDEC_LICENSE = LGPL-2.1+
 ALSA_PLUGIN_HCAUDDEC_DEPENDENCIES = alsa-lib

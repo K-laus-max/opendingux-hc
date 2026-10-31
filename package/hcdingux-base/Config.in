@@ -1,7 +1,0 @@
-config BR2_PACKAGE_HCDINGUX_BASE
-	bool "hcdingux-base"
-	select BR2_PACKAGE_SQUASHFUSE
-	select BR2_PACKAGE_ALSA_PLUGIN_HCAUDDEC
-	help
-	  HCDingux integration for HiChip HC16xx handhelds: SD boot
-	  launcher, chroot stage 2, hotkey daemon, diagnostics.

@@ -1,4 +1,4 @@
-include $(sort $(wildcard $(BR2_EXTERNAL_HCDINGUX_PATH)/package/*/*.mk))
+include $(sort $(wildcard $(BR2_EXTERNAL_OPENDINGUX_HC_PATH)/package/*/*.mk))
 
 # Build the hcfb video driver (added by patches/sdl*/0100-*.patch) into the
 # OpenDingux SDL 1.2 fork and SDL 2.

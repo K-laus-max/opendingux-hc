@@ -1,8 +1,9 @@
-# HCDingux
+# OpenDingux-HC
 
 OpenDingux userland for HiChip HC16xx (HCSEMI E3100/C3100, MIPS 74Kc) handhelds
 such as the R36S V2.6(0712) clone, running on the stock kernel from the SD card.
 Ships GMenu2X and RetroArch with libretro cores built for plain MIPS32r2.
+Unofficial port, not affiliated with the OpenDingux project.
 
 This project is developed with [Claude](https://claude.ai) (Anthropic) via Claude Code:
 the research, code and documentation are written by Claude under the maintainer's direction.
@@ -29,7 +30,7 @@ Format a card as FAT32 (MBR, one partition), copy the contents of `<device>.zip`
 to it, put games in `/roms` and OpenDingux `.opk` files in `/apps`.
 
 FN+START quits the running app, FN+SELECT+START (2 s) powers off.
-Settings are in `/hcdingux/config.txt`, logs in `/hcdingux/log/`.
+Settings are in `/opendingux-hc/config.txt`, logs in `/opendingux-hc/log/`.
 GMenu2X → settings → HC Diagnostics tests screen, buttons and audio.
 
 Prebuilt OpenDingux binaries (OD toolchain since 2022) use Ingenic XBurst-only
@@ -38,8 +39,8 @@ instructions and do not run on these CPUs.
 ## Build
 
 ```sh
-docker build -t hcdingux-build --build-arg UID=$(id -u) --build-arg GID=$(id -g) docker/
-docker run --rm -v $PWD:/src -w /src hcdingux-build ./build.sh   # output/images/
+docker build -t opendingux-hc-build --build-arg UID=$(id -u) --build-arg GID=$(id -g) docker/
+docker run --rm -v $PWD:/src -w /src opendingux-hc-build ./build.sh   # output/images/
 ```
 
 `vendor/<device>/` holds the stock boot files (kernel, DTB, AVP firmware, logo),

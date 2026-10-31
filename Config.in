@@ -1,1 +1,1 @@
-source "$BR2_EXTERNAL_HCDINGUX_PATH/package/Config.in"
+source "$BR2_EXTERNAL_OPENDINGUX_HC_PATH/package/Config.in"

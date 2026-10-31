@@ -1,0 +1,55 @@
+#!/bin/sh
+# OpenDingux-HC stage 2: runs inside the chroot prepared by the SD launcher and
+# keeps the OpenDingux frontend (GMenu2X) running, like OD's inittab respawn.
+export PATH=/usr/bin:/usr/sbin:/bin:/sbin
+export HOME=/media/data/local/home
+export USER=root LOGNAME=root SHELL=/bin/sh
+export SDL_VIDEODRIVER=hcfb SDL_AUDIODRIVER=alsa SDL_NOMOUSE=1
+RUN=/var/run/opendingux-hc
+[ -f $RUN/device.env ] && . $RUN/device.env
+
+exec >>/var/log/opendingux-hc.log 2>&1
+echo "stage 2 starting: board=$ODHC_BOARD mem=${ODHC_MEMTOTAL}kB"
+
+# Persistent locations OpenDingux expects on the data partition.
+mkdir -p /media/data/apps /media/data/local/home /media/data/local/etc \
+	/media/data/local/share /media/data/local/var/lib
+if [ ! -f "$HOME/.opendingux-hc-initialized" ]; then
+	[ -d /etc/skel ] && cp -a /etc/skel/. "$HOME/" 2>/dev/null
+	touch "$HOME/.opendingux-hc-initialized"
+fi
+# OPKs can live on the data image or in /apps on the FAT card.
+mkdir -p /media/sdcard/apps /media/sdcard/roms
+
+# RetroArch keeps its config, saves and states on the card.
+mkdir -p /media/sdcard/retroarch "$HOME/.retroarch"
+mount --bind /media/sdcard/retroarch "$HOME/.retroarch"
+[ -f "$HOME/.retroarch/retroarch.cfg" ] ||
+	cp /usr/share/opendingux-hc/retroarch.cfg "$HOME/.retroarch/retroarch.cfg"
+
+for s in /etc/opendingux-hc/init.d/S*; do
+	[ -x "$s" ] && "$s" start
+done
+
+/usr/sbin/hckeyd &
+
+fails=0
+while :; do
+	start=$(cut -d. -f1 /proc/uptime)
+	setsid /usr/sbin/frontend_start &
+	echo $! > $RUN/frontend.pid
+	wait $!
+	rc=$?
+	[ -f $RUN/power ] && break
+	now=$(cut -d. -f1 /proc/uptime)
+	if [ $((now - start)) -lt 5 ] && [ $rc -ne 0 ]; then
+		fails=$((fails + 1))
+	else
+		fails=0
+	fi
+	if [ $fails -ge 5 ]; then
+		echo "frontend keeps failing (rc=$rc), giving up"
+		break
+	fi
+	sleep 1
+done

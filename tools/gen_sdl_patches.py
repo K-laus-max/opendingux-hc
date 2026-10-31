@@ -32,13 +32,13 @@ def make_patch(pristine, name, mutate):
     shutil.rmtree(tmp)
     os.makedirs(os.path.dirname(name), exist_ok=True)
     with open(name, "w") as f:
-        f.write("Add the hcfb video driver for HiChip HC16xx handhelds (HCDingux).\n\n")
+        f.write("Add the hcfb video driver for HiChip HC16xx handhelds (OpenDingux-HC).\n\n")
         f.write(out)
     print("wrote", name, len(out.splitlines()), "lines")
 
 
 CONF_FUNC = r'''
-dnl HiChip HC16xx framebuffer (HCDingux)
+dnl HiChip HC16xx framebuffer (OpenDingux-HC)
 CheckHCFB()
 {
     AC_ARG_ENABLE(video-hcfb,

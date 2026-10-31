@@ -1,4 +1,0 @@
-title=Power off
-description=Shut down the console
-icon=skin:icons/exit.png
-exec=/usr/bin/hcd-poweroff

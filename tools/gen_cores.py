@@ -5,7 +5,7 @@ Usage: gen_cores.py            (re-pins every core to its current upstream HEAD)
 
 Build settings come from each core's .gitlab-ci.yml (.core-defs: CORENAME,
 MAKEFILE, MAKEFILE_PATH), i.e. exactly what the libretro buildbot uses for
-its OpenDingux (platform=gcw0) builds - but compiled with the HCDingux
+its OpenDingux (platform=gcw0) builds - but compiled with the OpenDingux-HC
 toolchain so no Ingenic-only instructions end up in the cores.
 """
 import os, re, subprocess, urllib.request
@@ -107,11 +107,11 @@ def main():
         print("%-20s %s %s -f %s (%s)" % (name, sha[:10], path, mk, core))
     with open(os.path.join(PKG, "Config.in.cores"), "w") as f:
         f.write('menu "libretro cores"\n')
-        f.write('\tsource "$BR2_EXTERNAL_HCDINGUX_PATH/package/libretro-core-info/Config.in"\n')
+        f.write('\tsource "$BR2_EXTERNAL_OPENDINGUX_HC_PATH/package/libretro-core-info/Config.in"\n')
         for n in menu:
-            f.write('\tsource "$BR2_EXTERNAL_HCDINGUX_PATH/package/libretro-%s/Config.in"\n' % n)
+            f.write('\tsource "$BR2_EXTERNAL_OPENDINGUX_HC_PATH/package/libretro-%s/Config.in"\n' % n)
         f.write("endmenu\n")
-    with open(os.path.join(HERE, "cores.fragment"), "w") as f:  # lines for hcdingux_defconfig
+    with open(os.path.join(HERE, "cores.fragment"), "w") as f:  # lines for opendingux_hc_defconfig
         for n in menu:
             f.write("BR2_PACKAGE_LIBRETRO_%s=y\n" % n.upper().replace("-", "_"))
 

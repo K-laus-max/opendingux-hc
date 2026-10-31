@@ -1,0 +1,7 @@
+config BR2_PACKAGE_OPENDINGUX_HC_BASE
+	bool "opendingux-hc-base"
+	select BR2_PACKAGE_SQUASHFUSE
+	select BR2_PACKAGE_ALSA_PLUGIN_HCAUDDEC
+	help
+	  OpenDingux-HC integration for HiChip HC16xx handhelds: SD boot
+	  launcher, chroot stage 2, hotkey daemon, diagnostics.

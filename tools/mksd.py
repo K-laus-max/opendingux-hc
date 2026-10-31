@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Assemble HCDingux SD cards for HiChip HC16xx handhelds.
+"""Assemble OpenDingux-HC SD cards for HiChip HC16xx handhelds.
 
 Usage:
   mksd.py --target-dir <buildroot output/target> --rootfs <rootfs.ext4>
@@ -11,7 +11,7 @@ FAT32 card), <device>.zip and <device>.img (MBR + FAT32 at 4 MiB).
 The vendor bootloader in SPI flash loads cubegm/{vmlinux.uImage, dtb.bin,
 avp.uImage, xgame-logo.bmp} (or the advapi32.dll / Bubbles.scr /
 ApplicationFrame.dll names on 128 MB boards) from the card.  The kernel's
-initramfs then runs cubegm/icube.sh, which starts HCDingux.  Vendor files
+initramfs then runs cubegm/icube.sh, which starts OpenDingux-HC.  Vendor files
 come from vendor/<device>/ (see extract_vendor.py).
 """
 import argparse, os, shutil, subprocess, sys
@@ -33,8 +33,8 @@ EXT4_OPTS = ["-O", "^metadata_csum,^metadata_csum_seed,^64bit,^orphan_file", "-E
 
 CUBEVOL_SH = """#!/bin/sh
 # Vendor input/volume/battery daemon, respawned by init (see /etc/inittab).
-export LD_LIBRARY_PATH=/mnt/sdcard/hcdingux/vendor/lib
-exec /mnt/sdcard/hcdingux/vendor/cubevol
+export LD_LIBRARY_PATH=/mnt/sdcard/opendingux-hc/vendor/lib
+exec /mnt/sdcard/opendingux-hc/vendor/cubevol
 """
 
 
@@ -49,7 +49,7 @@ def build_device(name, args):
     sd = os.path.join(outdir, "sdcard")
     shutil.rmtree(outdir, ignore_errors=True)
     os.makedirs(sd)
-    sdsrc = os.path.join(args.target_dir, "usr", "share", "hcdingux", "sd")
+    sdsrc = os.path.join(args.target_dir, "usr", "share", "opendingux-hc", "sd")
 
     cub = os.path.join(sd, "cubegm")
     os.makedirs(cub)
@@ -68,13 +68,13 @@ def build_device(name, args):
     os.remove(os.path.join(etc, "init.d", "S99app"))
     shutil.copy2(os.path.join(sdsrc, "rootfs-etc", "init.d", "rcK"), os.path.join(etc, "init.d", "rcK"))
     with open(os.path.join(etc, "inittab"), "a") as f:
-        f.write("\n# HCDingux: vendor input/volume/battery daemon\n"
-                "null::respawn:/bin/sh /mnt/sdcard/hcdingux/vendor/cubevol.sh\n")
+        f.write("\n# OpenDingux-HC: vendor input/volume/battery daemon\n"
+                "null::respawn:/bin/sh /mnt/sdcard/opendingux-hc/vendor/cubevol.sh\n")
 
-    hcd = os.path.join(sd, "hcdingux")
+    hcd = os.path.join(sd, "opendingux-hc")
     os.makedirs(os.path.join(hcd, "log"))
     for f in ("launch.sh", "teardown.sh", "config.txt"):
-        shutil.copy2(os.path.join(sdsrc, "hcdingux", f), hcd)
+        shutil.copy2(os.path.join(sdsrc, "opendingux-hc", f), hcd)
     shutil.copytree(os.path.join(vend, "cubevol"), os.path.join(hcd, "vendor"))
     with open(os.path.join(hcd, "vendor", "cubevol.sh"), "w") as f:
         f.write(CUBEVOL_SH)
@@ -86,10 +86,10 @@ def build_device(name, args):
     for d in ("apps", "roms"):
         os.makedirs(os.path.join(sd, d))
     os.makedirs(os.path.join(sd, "retroarch"))
-    with open(os.path.join(sd, "HCDINGUX.txt"), "w") as f:
-        f.write("HCDingux for %s\n\n" % note)
+    with open(os.path.join(sd, "OpenDingux-HC.txt"), "w") as f:
+        f.write("OpenDingux-HC for %s\n\n" % note)
         f.write("Put OpenDingux .opk applications in /apps and games in /roms.\n")
-        f.write("Settings: /hcdingux/config.txt   Logs: /hcdingux/log/\n")
+        f.write("Settings: /opendingux-hc/config.txt   Logs: /opendingux-hc/log/\n")
         f.write("FN+START: quit the running app   FN+SELECT+START (2 s): power off\n")
     for root, dirs, files in os.walk(sd):
         for n in files:
@@ -115,7 +115,7 @@ def build_device(name, args):
     run("sfdisk", "-q", img, input=b"label: dos\nstart=8192, type=c, bootable\n")
     fat = img + ".fat"
     run("truncate", "-s", "%dM" % part_mb, fat)
-    run("mkfs.vfat", "-F", "32", "-n", "HCDINGUX", fat, stdout=subprocess.DEVNULL)
+    run("mkfs.vfat", "-F", "32", "-n", "OD-HC", fat, stdout=subprocess.DEVNULL)
     entries = [os.path.join(sd, e) for e in sorted(os.listdir(sd))]
     run("mcopy", "-s", "-i", fat, *entries, "::/")
     run("dd", "if=" + fat, "of=" + img, "bs=1M", "seek=4", "conv=notrunc", stderr=subprocess.DEVNULL)

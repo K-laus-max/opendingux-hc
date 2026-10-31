@@ -1,6 +1,6 @@
 # Build environment (OpenDingux Buildroot 2023.11 does not build with GCC 15 hosts).
-#   docker build -t hcdingux-build --build-arg UID=$(id -u) --build-arg GID=$(id -g) docker/
-#   docker run --rm -v $PWD:/src -w /src hcdingux-build ./build.sh
+#   docker build -t opendingux-hc-build --build-arg UID=$(id -u) --build-arg GID=$(id -g) docker/
+#   docker run --rm -v $PWD:/src -w /src opendingux-hc-build ./build.sh
 FROM debian:12
 RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
     build-essential gcc-multilib g++-multilib bc bison flex rsync cpio unzip file wget curl ca-certificates \

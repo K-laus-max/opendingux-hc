@@ -1,6 +1,6 @@
 /*
   Simple DirectMedia Layer
-  hcfb video driver for HiChip HC16xx handhelds (HCDingux).
+  hcfb video driver for HiChip HC16xx handhelds (OpenDingux-HC).
 
   Windows are backed by a system-memory framebuffer surface which is scaled
   (and rotated on portrait panels) into /dev/fb0 on every update.  Built-in

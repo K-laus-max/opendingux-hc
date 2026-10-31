@@ -1,6 +1,6 @@
 /*
     SDL - Simple DirectMedia Layer
-    hcfb video driver for HiChip HC16xx handhelds (HCDingux).
+    hcfb video driver for HiChip HC16xx handhelds (OpenDingux-HC).
 
     The application always draws into a system-memory shadow surface which is
     scaled/rotated into /dev/fb0 on SDL_Flip()/SDL_UpdateRects().  Built-in

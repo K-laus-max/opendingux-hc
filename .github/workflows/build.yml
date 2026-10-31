@@ -28,7 +28,7 @@ jobs:
       - uses: actions/cache@v4
         with:
           path: dl
-          key: dl-${{ hashFiles('configs/hcdingux_defconfig', 'package/**/*.mk') }}
+          key: dl-${{ hashFiles('configs/opendingux_hc_defconfig', 'package/**/*.mk') }}
           restore-keys: dl-
 
       - name: Build
@@ -38,7 +38,7 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: hcdingux-sdcard
+          name: opendingux-hc-sdcard
           path: output/images/*.zip
 
       - name: Release

@@ -28,7 +28,7 @@ endef
 define RETROARCH_DINGUX_INSTALL_TARGET_CMDS
 	$(INSTALL) -D -m 0755 $(@D)/retroarch $(TARGET_DIR)/usr/bin/retroarch
 	$(INSTALL) -D -m 0644 $(RETROARCH_DINGUX_PKGDIR)/retroarch.cfg \
-		$(TARGET_DIR)/usr/share/hcdingux/retroarch.cfg
+		$(TARGET_DIR)/usr/share/opendingux-hc/retroarch.cfg
 	$(INSTALL) -D -m 0644 $(RETROARCH_DINGUX_PKGDIR)/retroarch.link \
 		$(TARGET_DIR)/usr/share/gmenu2x/sections/emulators/retroarch
 	mkdir -p $(TARGET_DIR)/usr/lib/libretro

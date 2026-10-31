@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Extract the minimal vendor files HCDingux needs from stock SD backups.
+"""Extract the minimal vendor files OpenDingux-HC needs from stock SD backups.
 
 Usage: extract_vendor.py <extracted stock backups dir> <vendor out dir> [device ...]
 

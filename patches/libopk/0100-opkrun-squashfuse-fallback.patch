@@ -63,7 +63,7 @@
 +	bool fuse_mounted = false;
 +
 +	if (!squashfs_in_kernel()) {
-+		/* HCDingux: the HiChip vendor kernel has FUSE but no squashfs. */
++		/* OpenDingux-HC: the HiChip vendor kernel has FUSE but no squashfs. */
 +		if (squashfuse_mount(opk_name) < 0) {
 +			fprintf(stderr, "Unable to mount OPK with squashfuse\n");
 +			return EXIT_FAILURE;

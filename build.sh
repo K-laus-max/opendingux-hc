@@ -1,5 +1,5 @@
 #!/bin/sh
-# Build HCDingux: the userland image and SD card files for every device.
+# Build OpenDingux-HC: the userland image and SD card files for every device.
 #   ./build.sh [mksd.py options] [device ...]
 # Needs a Debian 12 like host (see docker/Dockerfile).
 set -e
@@ -15,7 +15,7 @@ if [ ! -d "$BR" ]; then
 	git -C "$BR" fetch -q --depth 1 "$OD_REPO" "$OD_COMMIT"
 	git -C "$BR" checkout -q FETCH_HEAD
 fi
-make -C "$BR" O="$OUT/build" BR2_EXTERNAL="board/opendingux:$TOP" hcdingux_defconfig
+make -C "$BR" O="$OUT/build" BR2_EXTERNAL="board/opendingux:$TOP" opendingux_hc_defconfig
 make -C "$BR" O="$OUT/build"
 python3 "$TOP/tools/mksd.py" --target-dir "$OUT/build/target" \
 	--rootfs "$OUT/build/images/rootfs.ext4" --vendor "$TOP/vendor" --out "$OUT/images" "$@"

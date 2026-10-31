@@ -1,5 +1,0 @@
-#!/bin/sh
-# Reboot through the vendor init so its shutdown hooks (rcK) run.
-echo reboot > /var/run/hcdingux/power
-sync
-kill -TERM 1
