@@ -3,3 +3,5 @@ output/
 dl/
 __pycache__/
 tools/cores.fragment
+base.tar.zst
+cores-*.tar
