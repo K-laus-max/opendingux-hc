@@ -8,7 +8,10 @@ export SDL_VIDEODRIVER=hcfb SDL_AUDIODRIVER=alsa SDL_NOMOUSE=1
 RUN=/var/run/opendingux-hc
 [ -f $RUN/device.env ] && . $RUN/device.env
 
-exec >>/var/log/opendingux-hc.log 2>&1
+# Log straight to the card so a crash or reset still leaves a trace
+# (teardown.sh kills this before the card is unmounted).
+mkdir -p /media/sdcard/opendingux-hc/log
+exec >/media/sdcard/opendingux-hc/log/stage2.log 2>&1
 echo "stage 2 starting: board=$ODHC_BOARD mem=${ODHC_MEMTOTAL}kB"
 
 # Persistent locations OpenDingux expects on the data partition.

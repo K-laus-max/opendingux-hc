@@ -13,8 +13,9 @@ RUN=$ROOT/var/run/opendingux-hc
 
 LOG=/tmp/opendingux-hc-boot.log
 
-# Log to RAM; files kept open on the card would block the clean unmount at
-# shutdown.  savelog copies the log to the card at checkpoints.
+# Log to RAM and copy the log to the card after every step (mark), so a
+# hang or reset still leaves a trace; no file stays open on the card, which
+# would block the clean unmount at shutdown.
 exec >"$LOG" 2>&1
 echo $$ > /tmp/opendingux-hc-launch.pid
 
@@ -24,6 +25,11 @@ savelog() {
 	mkdir -p "$HCD/log"
 	cp "$LOG" "$HCD/log/boot.log"
 	sync
+}
+
+mark() {
+	log "$*"
+	savelog
 }
 
 mkdir -p "$HCD/log"
@@ -41,7 +47,7 @@ fail() {
 	exit 1
 }
 
-log "OpenDingux-HC launcher starting"
+mark "OpenDingux-HC launcher starting"
 cat /proc/version
 grep -E 'MemTotal|SwapTotal' /proc/meminfo
 cat /proc/device-tree/board/label 2>/dev/null; echo
@@ -49,31 +55,41 @@ cat /proc/device-tree/board/label 2>/dev/null; echo
 HCFB_SCALE=aspect HCFB_SCALER=sw HCFB_BPP=32 HCFB_ROTATE= HCFB_PANEL= ODHC_SWAP=auto
 [ -f "$HCD/config.txt" ] && . "$HCD/config.txt"
 
-# 128MB boards only leave ~42MB to Linux: use the swap file there.
+# cubevol (vendor) publishes buttons/volume/battery and services the
+# hardware watchdog (30 s), so start it before anything slow.  The SD rootfs
+# inittab respawns it once init re-reads its configuration.
+mark "starting cubevol"
+init -q
+i=0
+while ! pidof cubevol >/dev/null && [ $i -lt 30 ]; do sleep 0.1; i=$((i + 1)); done
+if ! pidof cubevol >/dev/null; then
+	log "init did not start cubevol, launching it directly"
+	/bin/sh "$HCD/vendor/cubevol.sh" >"$HCD/log/cubevol.log" 2>&1 &
+fi
+i=0
+while [ ! -e /tmp/joy_key ] && [ $i -lt 50 ]; do sleep 0.1; i=$((i + 1)); done
+mark "cubevol: $(pidof cubevol || echo 'not running'), joy_key: $([ -e /tmp/joy_key ] && echo yes || echo no)"
+[ -e /tmp/joy_key ] || touch /tmp/joy_key
+
+# 128MB boards only leave ~42MB to Linux: use the swap file there.  The R36
+# initramfs already creates and enables cubegm/pagefile.sys on those boards.
 mem=$(awk '/^MemTotal/ {print $2}' /proc/meminfo)
 swap=$(awk '/^SwapTotal/ {print $2}' /proc/meminfo)
 if [ "$ODHC_SWAP" = on ] || { [ "$ODHC_SWAP" = auto ] && [ "${mem:-0}" -lt 100000 ]; }; then
 	if [ "${swap:-0}" -eq 0 ]; then
 		if [ ! -f "$SD/cubegm/pagefile.sys" ]; then
-			log "creating swap file"
-			dd if=/dev/zero of="$SD/cubegm/pagefile.sys" bs=1048576 count=128
+			mark "creating swap file"
+			fallocate -l 128M "$SD/cubegm/pagefile.sys" ||
+				dd if=/dev/zero of="$SD/cubegm/pagefile.sys" bs=1048576 count=128
 			mkswap "$SD/cubegm/pagefile.sys"
 		fi
 		swapon "$SD/cubegm/pagefile.sys" && log "swap enabled"
 	fi
 fi
 
-# cubevol (vendor) publishes buttons/volume/battery; the SD rootfs inittab
-# starts it with respawn once init re-reads its configuration.
-init -q
-i=0
-while [ ! -e /tmp/joy_key ] && [ $i -lt 50 ]; do sleep 0.1; i=$((i + 1)); done
-[ -e /tmp/joy_key ] || { log "cubevol did not start, launching it directly"; /bin/sh "$HCD/vendor/cubevol.sh" >/dev/null 2>&1 & sleep 1; }
-[ -e /tmp/joy_key ] || touch /tmp/joy_key
-
 [ -c /dev/fuse ] || mknod /dev/fuse c 10 229
 
-log "mounting system image"
+mark "mounting system image"
 mkdir -p "$ROOT"
 mount -o loop,ro "$HCD/rootfs.ext4" "$ROOT" || fail "cannot mount rootfs.ext4"
 mount -t proc proc "$ROOT/proc"
@@ -91,14 +107,14 @@ mount -t tmpfs -o mode=0755,size=64k tmpfs "$ROOT/media"
 mkdir -p "$ROOT/media/data" "$ROOT/media/sdcard"
 mount -t tmpfs -o mode=1777,size=64k tmpfs "$ROOT/mnt"
 
-log "mounting data image"
+mark "mounting data image"
 if [ ! -f "$HCD/data.ext4" ]; then
 	fail "data.ext4 missing"
 fi
 loop=$(losetup -f)
 losetup "$loop" "$HCD/data.ext4" || fail "losetup data.ext4"
 chroot "$ROOT" /sbin/e2fsck -p "$loop"
-log "e2fsck rc=$?"
+mark "e2fsck rc=$?"
 mount -t ext4 -o noatime "$loop" "$ROOT/media/data" || fail "cannot mount data.ext4"
 echo "$loop" > "$RUN/data.loop"
 mount --bind "$SD" "$ROOT/media/sdcard"
@@ -113,7 +129,6 @@ export ODHC_BOARD='$(cat /proc/device-tree/board/label 2>/dev/null)'
 export ODHC_MEMTOTAL='$mem'
 EOF
 
-log "starting stage 2"
-savelog
+mark "starting stage 2"
 chroot "$ROOT" /usr/sbin/opendingux-hc-init
-log "stage 2 exited with $?"
+mark "stage 2 exited with $?"

@@ -25,7 +25,6 @@ pids=$(in_chroot)
 # Keep the logs of this session on the card.
 if [ -d "$HCD/log" ]; then
 	cat /tmp/opendingux-hc-boot.log > "$HCD/log/boot.log" 2>/dev/null
-	cat "$ROOT"/var/log/*.log > "$HCD/log/session.log" 2>/dev/null
 fi
 sync
 
