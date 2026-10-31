@@ -14,7 +14,7 @@ ApplicationFrame.dll names on 128 MB boards) from the card.  The kernel's
 initramfs then runs cubegm/icube.sh, which starts OpenDingux-HC.  Vendor files
 come from vendor/<device>/ (see extract_vendor.py).
 """
-import argparse, os, shutil, subprocess, sys
+import argparse, os, re, shutil, subprocess, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
@@ -40,6 +40,38 @@ def run(*cmd, **kw):
     subprocess.run(cmd, check=True, **kw)
 
 
+MMZ0_KEEP = 8 << 20
+
+
+def reclaim_mmz0(dtb):
+    """Give most of the AVP mmz0 pool to Linux (128 MB boards).
+
+    avp.uImage allocates from mmz0 only for the display engine (mm-vc-fb-size,
+    ~1.7 MB) and for video decoding/capture; audio uses mmz1 (kshm).  Keep
+    8 MB of mmz0, add the rest as a second Linux memory bank and disable the
+    video engine.  Only done when mmz0 is the topmost region.
+    """
+    dts = subprocess.run(["dtc", "-q", "-I", "dtb", "-O", "dts", dtb], check=True,
+                         capture_output=True, text=True).stdout
+    m0 = re.search(r"(mmz0 \{[^}]*?reg = <)(0x[0-9a-f]+) (0x[0-9a-f]+)(>)", dts)
+    mem = re.search(r"(\n\tmemory \{[^}]*?reg = <)0x00 (0x[0-9a-f]+)(>)", dts)
+    if not m0 or not mem:
+        return False
+    start, size = int(m0.group(2), 16), int(m0.group(3), 16)
+    top = start + size
+    if size <= MMZ0_KEEP or top & 0xfffff:
+        return False
+    bank = (start + MMZ0_KEEP + 0xfff) & ~0xfff
+    dts = dts[:m0.start()] + m0.group(1) + m0.group(2) + " 0x%x" % (bank - start) + m0.group(4) + dts[m0.end():]
+    mem = re.search(r"(\n\tmemory \{[^}]*?reg = <)0x00 (0x[0-9a-f]+)(>)", dts)
+    dts = (dts[:mem.start()] + mem.group(1) + "0x00 %s 0x%x 0x%x" % (mem.group(2), bank, top - bank)
+           + mem.group(3) + dts[mem.end():])
+    dts = re.sub(r"(video-engine \{[^}]*?status = )\"okay\"", r'\1"disabled"', dts, count=1)
+    run("dtc", "-q", "-I", "dts", "-O", "dtb", "-o", dtb, "-", input=dts.encode())
+    print("  %s: +%d MB for Linux from mmz0" % (os.path.basename(dtb), (top - bank) >> 20))
+    return True
+
+
 def build_device(name, args):
     note = NOTES[name]
     vend = os.path.join(args.vendor, name)
@@ -53,6 +85,9 @@ def build_device(name, args):
     os.makedirs(cub)
     for n in os.listdir(os.path.join(vend, "cubegm")):
         shutil.copy2(os.path.join(vend, "cubegm", n), cub)
+    for n in ("Bubbles.scr",):
+        if os.path.exists(os.path.join(cub, n)):
+            reclaim_mmz0(os.path.join(cub, n))
     shutil.copy2(os.path.join(sdsrc, "cubegm", "icube.sh"), cub)
     shutil.copy2(os.path.join(sdsrc, "cubegm", "icube"), cub)
     # No pagefile.sys: on 128 MB boards the R36 initramfs only runs icube.sh

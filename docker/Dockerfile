@@ -5,7 +5,7 @@ FROM debian:12
 RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
     build-essential gcc-multilib g++-multilib bc bison flex rsync cpio unzip file wget curl ca-certificates \
     git python3 python3-setuptools libncurses-dev perl patch xz-utils zstd squashfs-tools gettext texinfo \
-    libssl-dev mercurial subversion zip locales \
+    libssl-dev mercurial subversion zip device-tree-compiler locales \
  && rm -rf /var/lib/apt/lists/* \
  && sed -i 's/# en_US.UTF-8/en_US.UTF-8/' /etc/locale.gen && locale-gen
 ARG UID=1000
