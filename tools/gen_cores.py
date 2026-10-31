@@ -124,7 +124,8 @@ SPECIAL = {
 endef
 LIBRETRO_TIC80_POST_PATCH_HOOKS += LIBRETRO_TIC80_FENV_GUARD
 """,
-        cmake=' -DCMAKE_C_FLAGS_RELEASE="-DPOOR_CLIB"'),
+        # gcc 12 (mips) VRP never finishes on miniaudio in src/ext/fft.c
+        cmake=' -DCMAKE_C_FLAGS_RELEASE="-DPOOR_CLIB -fno-tree-vrp"'),
 }
 
 

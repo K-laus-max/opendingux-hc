@@ -21,7 +21,7 @@ define LIBRETRO_TIC80_BUILD_CMDS
 		-DCMAKE_BUILD_TYPE=Release \
 		-DCMAKE_TOOLCHAIN_FILE=$(HOST_DIR)/share/buildroot/toolchainfile.cmake \
 		-DCMAKE_C_FLAGS="$(TARGET_CFLAGS) $(LIBRETRO_CORE_CFLAGS) -DDINGUX -fomit-frame-pointer -mhard-float" \
-		-DCMAKE_CXX_FLAGS="$(TARGET_CXXFLAGS) $(LIBRETRO_CORE_CFLAGS) -DDINGUX -fomit-frame-pointer -mhard-float" -DCMAKE_C_FLAGS_RELEASE="-DPOOR_CLIB"
+		-DCMAKE_CXX_FLAGS="$(TARGET_CXXFLAGS) $(LIBRETRO_CORE_CFLAGS) -DDINGUX -fomit-frame-pointer -mhard-float" -DCMAKE_C_FLAGS_RELEASE="-DPOOR_CLIB -fno-tree-vrp"
 	$(TARGET_MAKE_ENV) $(BR2_CMAKE) --build $(@D)/build-odhc --target tic80_libretro -- -j$(PARALLEL_JOBS)
 endef
 
