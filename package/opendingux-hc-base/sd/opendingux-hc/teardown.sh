@@ -29,12 +29,10 @@ if [ -d "$HCD/log" ]; then
 fi
 sync
 
-loop=$(cat "$ROOT/var/run/opendingux-hc/data.loop" 2>/dev/null)
 awk -v r="$ROOT" '$2 == r || index($2, r "/") == 1 { print $2 }' /proc/mounts | sort -r |
 while read -r m; do
 	umount "$m" 2>/dev/null || umount -l "$m"
 done
-[ -n "$loop" ] && losetup -d "$loop" 2>/dev/null
-rloop=$(cat /tmp/opendingux-hc-root.loop 2>/dev/null)
-[ -n "$rloop" ] && losetup -d "$rloop" 2>/dev/null
+# Unmounting the FUSE root ends squashfuse_ll.
+killall squashfuse_ll 2>/dev/null
 sync

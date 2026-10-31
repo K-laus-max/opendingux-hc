@@ -2,7 +2,7 @@
 """Assemble OpenDingux-HC SD cards for HiChip HC16xx handhelds.
 
 Usage:
-  mksd.py --target-dir <buildroot output/target> --rootfs <rootfs.ext4>
+  mksd.py --target-dir <buildroot output/target> --rootfs <rootfs.squashfs>
           --vendor <vendor dir> --out <dir> [device ...]
 
 For each device it writes <out>/<device>/sdcard/ (copy these files onto a
@@ -28,8 +28,6 @@ NOTES = {
     "sf3000-hd": "SF3000 HD - EXPERIMENTAL: SF3500 kernel with its own DTB/AVP",
     "sf3100": "SF3100 - EXPERIMENTAL: SF3500 kernel with its own DTB/AVP",
 }
-
-EXT4_OPTS = ["-O", "^metadata_csum,^metadata_csum_seed,^64bit,^orphan_file", "-E", "lazy_itable_init=0"]
 
 CUBEVOL_SH = """#!/bin/sh
 # Vendor input/volume/battery daemon, respawned by init (see /etc/inittab).
@@ -77,10 +75,10 @@ def build_device(name, args):
     shutil.copytree(os.path.join(vend, "runtime"), os.path.join(hcd, "vendor"))
     with open(os.path.join(hcd, "vendor", "cubevol.sh"), "w") as f:
         f.write(CUBEVOL_SH)
-    shutil.copy2(args.rootfs, os.path.join(hcd, "rootfs.ext4"))
-    data = os.path.join(hcd, "data.ext4")
-    run("truncate", "-s", "%dM" % args.data_mb, data)
-    run("mkfs.ext4", "-q", "-F", "-L", "hcdata", *EXT4_OPTS, data)
+    shutil.copytree(os.path.join(sdsrc, "opendingux-hc", "bin"), os.path.join(hcd, "bin"))
+    # Read-only system image (FUSE-mounted); user data lives in data/ on FAT.
+    shutil.copy2(args.rootfs, os.path.join(hcd, "rootfs.squashfs"))
+    os.makedirs(os.path.join(hcd, "data"))
 
     for d in ("apps", "roms"):
         os.makedirs(os.path.join(sd, d))
@@ -108,7 +106,6 @@ def main():
     ap.add_argument("--rootfs", required=True)
     ap.add_argument("--vendor", required=True, help="output of extract_vendor.py")
     ap.add_argument("--out", required=True)
-    ap.add_argument("--data-mb", type=int, default=512)
     ap.add_argument("--fast", action="store_true", help="store zip uncompressed")
     ap.add_argument("devices", nargs="*")
     args = ap.parse_args()

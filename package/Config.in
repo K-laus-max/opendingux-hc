@@ -1,6 +1,7 @@
 menu "OpenDingux-HC (HiChip HC16xx) packages"
 	source "$BR2_EXTERNAL_OPENDINGUX_HC_PATH/package/alsa-plugin-hcauddec/Config.in"
 	source "$BR2_EXTERNAL_OPENDINGUX_HC_PATH/package/squashfuse/Config.in"
+	source "$BR2_EXTERNAL_OPENDINGUX_HC_PATH/package/squashfuse-static/Config.in"
 	source "$BR2_EXTERNAL_OPENDINGUX_HC_PATH/package/opendingux-hc-base/Config.in"
 	source "$BR2_EXTERNAL_OPENDINGUX_HC_PATH/package/retroarch-dingux/Config.in"
 	source "$BR2_EXTERNAL_OPENDINGUX_HC_PATH/package/libretro-pcsx-rearmed/Config.in"

@@ -1,0 +1,7 @@
+config BR2_PACKAGE_SQUASHFUSE_STATIC
+	bool "squashfuse-static"
+	help
+	  Statically linked squashfuse_ll (with its own libfuse and lz4)
+	  that mounts the system image from the SD card before any of the
+	  userland is available. The vendor kernel has FUSE but neither
+	  loop devices nor squashfs/ext4.

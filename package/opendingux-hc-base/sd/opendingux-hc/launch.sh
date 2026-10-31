@@ -88,13 +88,16 @@ if [ "$ODHC_SWAP" = on ] || { [ "$ODHC_SWAP" = auto ] && [ "${mem:-0}" -lt 10000
 	fi
 fi
 
-[ -c /dev/fuse ] || mknod /dev/fuse c 10 229
-
 mark "mounting system image"
+# No loop/ext4/squashfs in the vendor kernel, but FUSE: mount the squashfs
+# image with a static squashfuse_ll copied to RAM (the card must not hold a
+# running binary at shutdown).
+[ -c /dev/fuse ] || mknod /dev/fuse c 10 229
+cp "$HCD/bin/squashfuse_ll" /tmp/bin/squashfuse_ll && chmod 0755 /tmp/bin/squashfuse_ll ||
+	fail "squashfuse_ll missing"
 mkdir -p "$ROOT"
-rloop=$(losetup -f) && losetup -r "$rloop" "$HCD/rootfs.ext4" || fail "losetup rootfs.ext4"
-mount -t ext4 -o ro "$rloop" "$ROOT" || fail "cannot mount rootfs.ext4"
-echo "$rloop" > /tmp/opendingux-hc-root.loop
+squashfuse_ll -o allow_other,ro "$HCD/rootfs.squashfs" "$ROOT" || fail "cannot mount rootfs.squashfs"
+[ -x "$ROOT/usr/sbin/opendingux-hc-init" ] || fail "rootfs.squashfs mounted but empty"
 mount -t proc proc "$ROOT/proc"
 mount --bind /sys "$ROOT/sys"
 mount --bind /dev "$ROOT/dev"
@@ -110,16 +113,9 @@ mount -t tmpfs -o mode=0755,size=64k tmpfs "$ROOT/media"
 mkdir -p "$ROOT/media/data" "$ROOT/media/sdcard"
 mount -t tmpfs -o mode=1777,size=64k tmpfs "$ROOT/mnt"
 
-mark "mounting data image"
-if [ ! -f "$HCD/data.ext4" ]; then
-	fail "data.ext4 missing"
-fi
-loop=$(losetup -f)
-losetup "$loop" "$HCD/data.ext4" || fail "losetup data.ext4"
-chroot "$ROOT" /sbin/e2fsck -p "$loop"
-mark "e2fsck rc=$?"
-mount -t ext4 -o noatime "$loop" "$ROOT/media/data" || fail "cannot mount data.ext4"
-echo "$loop" > "$RUN/data.loop"
+mark "binding data directory"
+mkdir -p "$HCD/data"
+mount --bind "$HCD/data" "$ROOT/media/data" || fail "cannot bind data directory"
 mount --bind "$SD" "$ROOT/media/sdcard"
 
 cat > "$RUN/device.env" <<EOF

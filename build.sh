@@ -18,4 +18,4 @@ fi
 make -C "$BR" O="$OUT/build" BR2_EXTERNAL="board/opendingux:$TOP" opendingux_hc_defconfig
 make -C "$BR" O="$OUT/build"
 python3 "$TOP/tools/mksd.py" --target-dir "$OUT/build/target" \
-	--rootfs "$OUT/build/images/rootfs.ext4" --vendor "$TOP/vendor" --out "$OUT/images" "$@"
+	--rootfs "$OUT/build/images/rootfs.squashfs" --vendor "$TOP/vendor" --out "$OUT/images" "$@"
