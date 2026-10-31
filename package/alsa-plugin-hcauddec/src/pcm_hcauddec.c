@@ -32,6 +32,12 @@
 #define AUDDEC_CONFIG_SIZE 0x278
 #define CODEC_PCM_S16LE    0x10000u
 
+/* /dev/sndC0i2so (hcuapi/snd.h) */
+#define SND_DEVICE           "/dev/sndC0i2so"
+#define SND_IOCTL_SET_VOLUME _IOW(8, 11, uint8_t)
+#define SND_IOCTL_GET_VOLUME _IOR(8, 12, uint8_t)
+#define SND_IOCTL_SET_MUTE   _IO(8, 15)
+
 struct av_packet_header {
     int32_t pts;
     int32_t dur;
@@ -54,6 +60,24 @@ static void put_u32(uint8_t *d, uint32_t v)
     d[1] = (uint8_t)(v >> 8);
     d[2] = (uint8_t)(v >> 16);
     d[3] = (uint8_t)(v >> 24);
+}
+
+/*
+ * The I2S output stays muted until someone unmutes it; the stock launcher's
+ * sound_driver_init() re-applies the volume and clears the mute after
+ * setting up the decoder.  The volume itself belongs to cubevol (volume
+ * keys), so keep its current value.
+ */
+static void hc_unmute_output(void)
+{
+    uint8_t vol;
+    int fd = open(SND_DEVICE, O_WRONLY | O_CLOEXEC);
+    if (fd < 0)
+        return;
+    if (ioctl(fd, SND_IOCTL_GET_VOLUME, &vol) == 0)
+        ioctl(fd, SND_IOCTL_SET_VOLUME, &vol);
+    ioctl(fd, SND_IOCTL_SET_MUTE, 0);
+    close(fd);
 }
 
 static int hc_open_device(snd_pcm_hcauddec_t *hc)
@@ -80,6 +104,7 @@ static int hc_open_device(snd_pcm_hcauddec_t *hc)
         hc->fd = -1;
         return err ? err : -EIO;
     }
+    hc_unmute_output();
     return 0;
 }
 
