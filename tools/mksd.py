@@ -75,7 +75,9 @@ def build_device(name, args):
     shutil.copytree(os.path.join(vend, "runtime"), os.path.join(hcd, "vendor"))
     with open(os.path.join(hcd, "vendor", "cubevol.sh"), "w") as f:
         f.write(CUBEVOL_SH)
-    shutil.copytree(os.path.join(sdsrc, "opendingux-hc", "bin"), os.path.join(hcd, "bin"))
+    os.makedirs(os.path.join(hcd, "bin"))
+    shutil.copy2(os.path.join(args.target_dir, "usr", "share", "opendingux-hc", "boot", "squashfuse_ll"),
+                 os.path.join(hcd, "bin", "squashfuse_ll"))
     # Read-only system image (FUSE-mounted); user data lives in data/ on FAT.
     shutil.copy2(args.rootfs, os.path.join(hcd, "rootfs.squashfs"))
     os.makedirs(os.path.join(hcd, "data"))

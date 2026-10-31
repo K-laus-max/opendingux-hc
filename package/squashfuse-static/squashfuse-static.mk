@@ -50,8 +50,8 @@ endef
 
 define SQUASHFUSE_STATIC_INSTALL_TARGET_CMDS
 	$(INSTALL) -D -m 0755 $(@D)/squashfuse_ll \
-		$(TARGET_DIR)/usr/share/opendingux-hc/sd/opendingux-hc/bin/squashfuse_ll
-	$(TARGET_STRIP) $(TARGET_DIR)/usr/share/opendingux-hc/sd/opendingux-hc/bin/squashfuse_ll
+		$(TARGET_DIR)/usr/share/opendingux-hc/boot/squashfuse_ll
+	$(TARGET_STRIP) $(TARGET_DIR)/usr/share/opendingux-hc/boot/squashfuse_ll
 endef
 
 $(eval $(generic-package))
