@@ -14,12 +14,9 @@ the research, code and documentation are written by Claude under the maintainer'
 
 ## Devices
 
-Only the R36S V2.6(0712) has been tested on hardware so far. RetroArch and the
-cores are verified under QEMU (74Kf CPU) but not yet on a device.
-
 | Device | Image | Panel | Hardware test |
 |---|---|---|---|
-| R36S V2.6(0712) / R36SX v2.6 | `r36s-v26` | 640x480 | boots to GMenu2X; display, buttons and audio work (128 MB board); games not tested |
+| R36S V2.6(0712) / R36SX v2.6 | `r36s-v26` | 640x480 | works (128 MB board): GMenu2X, RetroArch (Gambatte) with sound and input |
 | GB350 | `gb350` | 640x480 | not tested |
 | SF3000 | `sf3000` | 854x480, rotated | not tested |
 | SF3000HD (no HDMI) | `sf3000hd-nohdmi` | 960x540, rotated | not tested |
